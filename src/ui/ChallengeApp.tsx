@@ -1,3 +1,4 @@
+import {ClubHome} from "./ClubHome";
 import {choiceHint} from "./careerChoices";
 import {adoptCalendar,findEdition} from "../core/seasonCircuit";
 import {SeasonCalendar} from "./SeasonCalendar";
@@ -268,39 +269,7 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
           onImport={() => file.current?.click()}
           pwa={pwa}
           error={error}
-          menu={
-            <>
-              {run && (
-                <button
-                  className="primary"
-                  onClick={() => {
-                    setScreen("game");
-                    setTab("decision");
-                  }}
-                >
-                  つづきから{" "}
-                  <small>
-                    {run.career.athlete.name} ·{" "}
-                    {run.records.length + (run.job ? 1 : 0)}/{run.limit}の決断
-                  </small>
-                </button>
-              )}
-              <button
-                className={!run ? "primary" : ""}
-                onClick={() => begin("japan")}
-              >
-                日本挑戦 · 20回{" "}
-                <small>日本グランプリへ／目安20〜30分・時間制限なし</small>
-              </button>
-              <button onClick={() => begin("world")}>
-                世界挑戦 · 40回{" "}
-                <small>世界ファイナルへ／目安40〜60分・時間制限なし</small>
-              </button>
-              <button onClick={() => setScreen("history")}>
-                過去のキャリア・従来キャリア
-              </button>
-            </>
-          }
+          club={settings=><ClubHome c={c} run={run} legacy={!!legacyBody} settings={settings} error={error} begin={begin} history={()=>setScreen("history")} resume={where=>{setTab(where);setScreen(run?"game":"legacy");}}/>}
         >
           {d && (
             <>

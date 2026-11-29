@@ -161,7 +161,7 @@ function Controls({
         : framing === "upper"
           ? 1.56
           : Math.max(
-              competition || raised ? 3.6 : seated ? 2.65 : 2.85,
+              competition || raised ? 3.6 : seated ? 2.65 : presentation==="club" ? 3.17 : 2.85,
               (competition ? 1.25 : 1.05) / (size.width / size.height),
             );
     const target =
@@ -179,7 +179,9 @@ function Controls({
       (target + (framing === "face" ? 0.015 : 0.18)) * scale,
       Math.cos(angle) * distance * scale,
     );
-    controls.target.set(0, target * scale, seated ? -0.35 : 0);
+    const offset=presentation==="club" && window.innerWidth>760 ? -0.16*size.width/size.height : 0;
+    camera.position.x+=offset;
+    controls.target.set(offset, target * scale, seated ? -0.35 : 0);
     controls.update();
     controls.enableDamping = true;
     invalidate();
@@ -693,7 +695,7 @@ export function BodyView({
   presentation = "inspection",
   comparison = false,
   comparisonAngle = 0,
-  careerFrame,
+  awards, upgraded, onPortrait, careerFrame,
   focusParts: portraitFocus,
   opponent,
 }: {
@@ -708,7 +710,8 @@ export function BodyView({
   title?: string;
   model?: string;
   preview?: boolean;
-  presentation?: "inspection" | "home" | "title" | "creation";
+  presentation?: "inspection" | "home" | "title" | "creation" | "club";
+  awards?:number;upgraded?:boolean;onPortrait?:(url:string)=>void;
   comparison?: boolean;
   comparisonAngle?: number;
   careerFrame?: "upper" | "full";
@@ -726,7 +729,8 @@ export function BodyView({
   );
   const [touchRotation, setTouchRotation] = useState(false);
   const active = visible && foreground && !covered;
-  const opening = presentation === "title" || presentation === "creation";
+  const club = presentation==="club";
+  const opening = club || presentation === "title" || presentation === "creation";
   const competition = !!stage;
   const immersive = presentation !== "inspection" || competition;
   const interactive =
@@ -788,6 +792,14 @@ export function BodyView({
   useEffect(() => {if(comparison)setView(v=>({angle:comparisonAngle,revision:v.revision+1}));},[comparison,comparisonAngle]);
   useEffect(() => setClip(defaultClip), [defaultClip]);
   const onReady = useMemo(() => () => setLoadedModel(studioAsset(model,body.height)), [stage, model,body.height]);
+  useEffect(()=>{
+    if(!onPortrait||!loaded)return;
+    const timer=setTimeout(()=>{const data=capture.current?.();if(!data)return;
+      const img=new Image();img.onload=()=>{const c=document.createElement("canvas");c.width=64;c.height=76;
+        const side=img.height*.155;const x=img.width*(window.innerWidth<=760?.5:.578);
+        c.getContext("2d")?.drawImage(img,x-side/2,img.height*.085,side,side*1.18,0,0,64,76);onPortrait(c.toDataURL());};img.src=data;},350);
+    return ()=>clearTimeout(timer);
+  },[loaded,onPortrait,mobile,body]);
   const download = () => {
     const data = capture.current?.();
     if (!data) return;
@@ -853,10 +865,10 @@ export function BodyView({
             }}
           >
             <color attach="background" args={["#172b27"]} />
-            <ambientLight intensity={0.42} />
+            <ambientLight intensity={club?.25:.42} />
             <hemisphereLight args={["#e4e8ed", "#555253", 0.85]} />
             <directionalLight
-              position={[-1.5, 3.3, 2.2]}
+              position={club?[-2.5,3.4,1.65]:[-1.5,3.3,2.2]}
               intensity={2.0}
               color="#fff5eb"
               castShadow={quality && !preview}
@@ -866,10 +878,10 @@ export function BodyView({
             />
             <directionalLight
               position={[0, 3, -4]}
-              intensity={0.9}
+              intensity={club?1.55:.9}
               color="#d8e3f0"
             />
-            <directionalLight position={[2, 2, 2.5]} intensity={0.65} />
+            <directionalLight position={[2, 2, 2.5]} intensity={club?.30:.65} />
             <Suspense fallback={null}>
               {comparison || mode==='clay' || mode==='silhouette' ? (
                 <Studio />
@@ -878,7 +890,7 @@ export function BodyView({
               ) : stage ? (
                 <Environment stage={stage} />
               ) : (
-                <GymRoom />
+                <GymRoom club={club} awards={awards} upgraded={upgraded}/>
               )}
               <group position-x={opponent ? -.54 : 0}><ContactShade/><Athlete
                 body={body}

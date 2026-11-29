@@ -75,7 +75,7 @@ function digest(r) {
     }, seed);
     const button = (name) => page.getByRole("button", { name });
     await page.goto(process.env.BULK_PREVIEW || "http://127.0.0.1:4187/");
-    await button(direct ? /世界挑戦 · 40回/ : /日本挑戦 · 20回/).click();
+    await button(/新しく始める/).click();await button(direct ? /世界挑戦 · 40回/ : /日本挑戦 · 20回/).click();
     await button("この選手と挑戦を始める").click();
     const until = route === "message" ? 6 : 40;
     for (let n = 1; n <= until; n++) {

@@ -71,8 +71,8 @@
     "BL_V4_TrainingTank",
     "BL_V4_TrainingShorts"
   ],
-  "glbBytes": 16143108,
-  "sha256": "1b53938a6365e24b71fa9697189d79576339b0cd9ce724c4d039ff3906f8bdef",
+  "glbBytes": 16151948,
+  "sha256": "3edf3fd1634536ea3ca81d74b3ae25d7742026106961ce00b15f3f894e5abd65",
   "triangles": 73424,
   "expressionMorphs": [
     "blink"
@@ -88,7 +88,7 @@
   "hairAlphaCutoff": 0.18,
   "exportMaterialCorrection": "licensed hair RGB multiply(.30,.235,.18) retained as standard glTF baseColorFactor; MASK alpha.18 matches the game; checked again after import",
   "frame": "tall",
-  "groomRevision": "145 short connected tapered fringe clusters; irregular tips extend1\u20133mm past the cropped base outline, not disconnected forehead specks",
+  "groomRevision": "145 short connected tapered fringe clusters; irregular tips extend1–3mm past the cropped base outline, not disconnected forehead specks",
   "authoring": "assets/blender/bulk-life-athlete-v8-tall-work.blend",
   "poseMorphs": [
     "shoulderRaise",

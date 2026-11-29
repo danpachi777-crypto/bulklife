@@ -20,7 +20,7 @@ export function pwaBuild() {
             if (["/assets/athlete-v2.glb", "/assets/athlete-v3.glb", "/assets/athlete-v4.glb", "/assets/athlete-v5.glb", "/assets/athlete-v6.glb", "/assets/athlete-v7.glb", "/assets/gym-v4.glb"].includes(url)) continue;
             if (
               /\.(js|css|html|glb|webmanifest)$/.test(url) ||
-              url === "/assets/gym-loading.jpg" ||
+              url === "/assets/gym-loading.jpg" || /^\/assets\/home-[012]\.webp$/.test(url) ||
               url.startsWith("/icons/")
             )
               files.push(url);

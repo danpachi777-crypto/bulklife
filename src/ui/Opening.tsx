@@ -19,7 +19,7 @@ export function Opening({
   pwa,
   error,
   children,
-  menu,
+  menu, club,
 }: {
   c: Career;
   phase: "title" | "create";
@@ -34,9 +34,55 @@ export function Opening({
   error: string;
   children?: ReactNode;
   menu?: ReactNode;
+  club?: (settings:ReactNode)=>ReactNode;
 }) {
   const [settings, setSettings] = useState(false);
   const reduced = useReducedMotion();
+  const settingsContent=(
+          <div className="opening-settings">
+            <label>
+              動きの量
+              <select
+                defaultValue={
+                  localStorage.getItem("bulk-life-motion") ?? "auto"
+                }
+                onChange={(e) => setPresentation("motion", e.target.value)}
+              >
+                <option value="auto">端末の設定に合わせる</option>
+                <option value="reduce">動きを減らす</option>
+                <option value="full">通常の動き</option>
+              </select>
+            </label>
+            <label>
+              描画品質
+              <select
+                defaultValue={
+                  localStorage.getItem("bulk-life-quality") ??
+                  (matchMedia("(max-width:800px)").matches
+                    ? "light"
+                    : "standard")
+                }
+                onChange={(e) => setPresentation("quality", e.target.value)}
+              >
+                <option value="light">軽量</option>
+                <option value="standard">標準（影あり）</option>
+              </select>
+            </label>
+            <p>
+              外見と描画の設定で、育成の有利不利は変わりません。音は使用していません。
+            </p>
+            <div className="button-row">
+              <button disabled={busy} onClick={onExport}>
+                セーブを書き出す
+              </button>
+              <button disabled={busy} onClick={onImport}>
+                セーブを読み込む
+              </button>
+            </div>
+            <PwaSettings state={pwa} />
+          </div>
+  );
+  if(phase==="title"&&club)return club(settingsContent);
   return (
     <main className={`opening opening-${phase}`}>
       <header className="opening-heading">
@@ -109,48 +155,7 @@ export function Opening({
       )}
       {settings && (
         <ModalSheet title="設定" onClose={() => setSettings(false)} busy={busy}>
-          <div className="opening-settings">
-            <label>
-              動きの量
-              <select
-                defaultValue={
-                  localStorage.getItem("bulk-life-motion") ?? "auto"
-                }
-                onChange={(e) => setPresentation("motion", e.target.value)}
-              >
-                <option value="auto">端末の設定に合わせる</option>
-                <option value="reduce">動きを減らす</option>
-                <option value="full">通常の動き</option>
-              </select>
-            </label>
-            <label>
-              描画品質
-              <select
-                defaultValue={
-                  localStorage.getItem("bulk-life-quality") ??
-                  (matchMedia("(max-width:800px)").matches
-                    ? "light"
-                    : "standard")
-                }
-                onChange={(e) => setPresentation("quality", e.target.value)}
-              >
-                <option value="light">軽量</option>
-                <option value="standard">標準（影あり）</option>
-              </select>
-            </label>
-            <p>
-              外見と描画の設定で、育成の有利不利は変わりません。音は使用していません。
-            </p>
-            <div className="button-row">
-              <button disabled={busy} onClick={onExport}>
-                セーブを書き出す
-              </button>
-              <button disabled={busy} onClick={onImport}>
-                セーブを読み込む
-              </button>
-            </div>
-            <PwaSettings state={pwa} />
-          </div>
+          {settingsContent}
         </ModalSheet>
       )}
     </main>
