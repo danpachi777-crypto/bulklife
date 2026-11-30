@@ -594,6 +594,12 @@ export function turningPoint(
     if(n>=36 && n<=39)scene={...scene,title:["最終シーズンの身体測定","仕上げを続ける場所","最後に見せたいポーズ","本番前の休息"][n-36],text:(n===36?bio.wish+" ":n===37?track+"で積んだ練習がある。":n===38?"鏡の前で立ち姿を確かめた。":"今の疲労は"+Math.round(r.career.athlete.systemicFatigue*100)+"%。")+goal.name+"を見据え、残りの期間をどう使おう。"};
     if(event==="showReply"&&source?.show?.edition)scene={...scene,title:source.show.rank<=3?"入賞を次の準備へつなぐ":"審査の差を受けとめる",text:source.show.rank+"位で舞台を降りた。次のシーズンに向けて、同じ列に並んだ選手に準備の工夫を聞く時間がある。"};
   }
+  if (r.season && n<35 && event==="origin"){
+    scene={...scene,choices:[...scene.choices,option("journal","練習ノートを写真付きで公開する","練習の工夫を写真にまとめ、初めて公開した。",{}, {visit:2,follow:next("studioOffer",2)})]};
+  }
+  if(r.season && n<35 && event==="work" && !records.some(x=>x.fact?.action==="applyPost") && /学生|学校|卒業|就職/.test([bio.origin,bio.past,r.career.athlete.profileTitle].join(""))){
+    scene={...scene,choices:[...scene.choices,option("applyPost","勤務時間を調整し、就職研修へ応募する","研修課題を仕上げて提出した。返事を待ちながら練習を続ける。",{workRatio:.8,minutes:30},{visit:4,follow:next("placement",2)})]};
+  }
   const due =
     selected.source?.fact?.next?.event === event ? source!.number : null;
   const cause = source?.number ?? null;

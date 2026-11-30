@@ -460,7 +460,7 @@ export function inspectStrategy(r: ChallengeRun, p: Strategy) {
     food,
     days,
     upfront: fees + equipment,
-    net,
+    net:net+(p.id==="turn/studioOffer/shoot"?12000:0),
     minutes: c.plan.days.reduce(
       (s, d) => s + (d.focus==='rest'?0:d.exercises?sessionMinutes(d.exercises):(0.3+d.sets*0.18)*60),
       0,
@@ -645,11 +645,10 @@ function recordDay(stats: PeriodStats, s: DailySummary, changed: boolean, insuff
   for (const e of s.events) if (!stats.events.includes(e)) stats.events.push(e);
   stats.events = stats.events.slice(-6);
 }
-function contestField(r: ChallengeRun, tier: StageTier) {
+export function contestField(r: ChallengeRun, tier: StageTier, meet=r.season?pendingEdition(r):undefined) {
   const offset = { gym: 0, region: 1, open: 2, national: 3, world: 4 }[tier];
   const count = { gym: 4, region: 6, open: 8, national: 10, world: 8 }[tier],
     start = tier === "national" ? 0 : offset;
-  const meet=r.season?pendingEdition(r):undefined;
   const international=meet?.tier==="world"?["asia","international","qualifier","final"].indexOf(meet.id):-1;
   const pool=international<0?r.rivals.slice(start,start+count):r.rivals.slice(2+international,2+international+5+((meet!.year+international)%3));
 
@@ -806,6 +805,13 @@ export function runPeriodBatch(
     // accidentally turning "ask" into a permanent cut/build instruction.
     if(r.career.coachingGuide)r.career.coachingGuide.goal=j.record.strategy.goal;
     if (!r.season && j.plan.contest) j.record.show = contest(r, j.plan.contest);
+    if(j.record.fact?.event==="studioOffer" && j.record.fact.action==="shoot"){
+      r.career.athlete.life.money+=12000;j.record.stats.income+=12000;
+    }
+    if(j.record.fact?.event==="placement" && j.record.fact.action==="takePost"){
+      r.career.progress!.employmentBase={...r.career.progress!.employmentBase,income:220000,work:35};
+      r.career.athlete.life.income=220000;r.career.athlete.life.work=35;
+    }
     Object.assign(j.record, {
       after: structuredClone(r.career.athlete.body),
       afterMoney: r.career.athlete.life.money,

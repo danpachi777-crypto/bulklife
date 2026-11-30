@@ -5,6 +5,7 @@ type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: string }>;
 };
 export function usePwa() {
+  const [requested,setRequested]=useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [registration, setRegistration] =
     useState<ServiceWorkerRegistration | null>(null);
@@ -47,10 +48,9 @@ export function usePwa() {
       "serviceWorker" in navigator
     ) {
       navigator.serviceWorker.addEventListener("controllerchange", controller);
-      navigator.serviceWorker
-        .register("/sw.js", { updateViaCache: "none" })
+      navigator.serviceWorker.getRegistration().then(existing=>(existing || requested) ? navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}) : undefined)
         .then((r) => {
-          if (disposed) return;
+          if (disposed || !r) return;
           reg = r;
           setRegistration(r);
           update();
@@ -88,8 +88,9 @@ export function usePwa() {
           controller,
         );
     };
-  }, []);
+  }, [requested]);
   return {
+    requested, prepare:()=>setRequested(true),
     online,
     waiting,
     ready,

@@ -868,7 +868,7 @@ export function BodyView({
             <ambientLight intensity={club?.25:.42} />
             <hemisphereLight args={["#e4e8ed", "#555253", 0.85]} />
             <directionalLight
-              position={club?[-2.5,3.4,1.65]:[-1.5,3.3,2.2]}
+              position={club?[-2.15,3.5,1.9]:[-1.5,3.3,2.2]}
               intensity={2.0}
               color="#fff5eb"
               castShadow={quality && !preview}
@@ -878,7 +878,7 @@ export function BodyView({
             />
             <directionalLight
               position={[0, 3, -4]}
-              intensity={club?1.55:.9}
+              intensity={club?1.72:.9}
               color="#d8e3f0"
             />
             <directionalLight position={[2, 2, 2.5]} intensity={club?.30:.65} />
@@ -890,7 +890,7 @@ export function BodyView({
               ) : stage ? (
                 <Environment stage={stage} />
               ) : (
-                <GymRoom club={club} awards={awards} upgraded={upgraded}/>
+                <GymRoom club={club} light={!quality} awards={awards} upgraded={upgraded}/>
               )}
               <group position-x={opponent ? -.54 : 0}><ContactShade/><Athlete
                 body={body}

@@ -1,6 +1,10 @@
+import {ClubLogo} from "./ClubLogo";
+import {Icon} from "./ClubHome";
+import {DecisionMetrics,Forecast,Rivals} from "./DecisionMetrics";
+import {setPresentation} from "./presentationSettings";
 import {ClubHome} from "./ClubHome";
 import {choiceHint} from "./careerChoices";
-import {adoptCalendar,findEdition} from "../core/seasonCircuit";
+import {adoptCalendar,findEdition,targetEdition,entryProblem} from "../core/seasonCircuit";
 import {SeasonCalendar} from "./SeasonCalendar";
 import {relationshipBook} from "../core/turningPoints";
 import { profile, currentEpisode } from "../core/lifeStory";
@@ -13,7 +17,7 @@ import { FoodLifeScreen } from "./FoodLifeScreen";
 import { ModalSheet } from "./ModalSheet";
 import { Numeric } from "./Forms";
 import { usePwa } from "../pwa/usePwa";
-import { useVisualViewport } from "./useMobileLayout";
+import { useMobileLayout, useVisualViewport } from "./useMobileLayout";
 import { careerId } from "../core/identity";
 import { loadLibrary, loadCareer } from "../core/storage";
 import {
@@ -76,6 +80,7 @@ import {
 } from "./ChallengeResults";
 import "./challenge.css";
 import "./athletePlay.css";
+import "./integratedPlay.css";
 const money = (n: number) => Math.round(n).toLocaleString("ja-JP") + "円";
 export const challengeDate = (day: number) =>
   gameDate(day).toLocaleDateString("ja-JP", { timeZone: "UTC" });
@@ -90,6 +95,7 @@ function OriginCard({ run }: {run: ChallengeRun}) {
 const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
 export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
   useVisualViewport();
+  const mobilePlay=useMobileLayout();
   const pwa = usePwa();
   const [screen, setScreen] = useState<
       "title" | "create" | "game" | "history" | "legacy"
@@ -111,7 +117,8 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
     [selectedRecord, setSelectedRecord] = useState<DecisionRecord | null>(null),
     [guide, setGuide] = useState(false), [highFee,setHighFee]=useState(false);
   const bookmark=useRef({top:0,decision:-1});
-  const [careerFrame,setCareerFrame]=useState<"upper"|"full">("upper");
+  const [utility,setUtility]=useState(""),[portrait,setPortrait]=useState("");
+  const [careerFrame,setCareerFrame]=useState<"upper"|"full">("full");
   const lock = useRef(false),
     file = useRef<HTMLInputElement>(null);
   const preview = useState(() =>
@@ -213,7 +220,7 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
 
   };
   function leaveTitle() {
-    setScreen("title");
+    setUtility("");setScreen("title");
     setPlan(null);
 
     setEdit(null);
@@ -420,10 +427,19 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
   const last=run.records.at(-1);
   const unrevealed=last?.show?.edition && !run.season?.announced.includes(last.show.edition) && run.status==="result";
   const save=(v:ChallengeRun)=>void guarded(async()=>{await commit(v);});
+  const goalMeet=run.season?targetEdition(run):undefined;
+  const inGym=tab==="decision" && ["planning","running"].includes(run.status);
+  function openTool(name:string){
+    if(name==="ホーム"){leaveTitle();return;}
+    if(name==="トレーニング"&&!plan){document.querySelector(".challenge-issue")?.scrollIntoView({block:"center"});return;}
+    if(plan && ["食事","トレーニング","睡眠","学業"].includes(name)){setEdit(name==="食事"?"food":name==="トレーニング"?"training":"basic");return;}
+    setUtility(name);
+  }
   return (
-    <main className="challenge-game">
+    <main className={"challenge-game sport-game"+(inGym?" gym-active":"")}>
       {hiddenFile}
       <header className="challenge-header">
+        {inGym&&portrait&&<img className="play-avatar" alt="" src={portrait}/>}
         <div>
           <span>
             {run.mode === "japan" ? "日本挑戦" : "世界挑戦"} · 決断{" "}
@@ -431,6 +447,7 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
           </span>
           <h1>
             {c.athlete.name}
+            {inGym&&<small className="play-level">Lv.{1+Math.floor((c.progress?.trainingDays??0)/100)} · {(c.progress?.trainingDays??0)%100}/100</small>}
             <small>
               {c.athlete.ageAtStart+Math.floor(c.athlete.day/365.25)}歳 · {challengeDate(c.athlete.day)}
             </small>
@@ -446,6 +463,7 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
           </small>
           <button onClick={leaveTitle}>中断・タイトル</button>
         </div>
+        {inGym&&<nav className="play-global" aria-label="育成メニュー">{["ホーム","トレーニング","食事","睡眠","学業","財政","設定"].map(t=><button key={t} disabled={run.status==="running"} aria-current={t==="トレーニング"?"page":undefined} onClick={()=>openTool(t)}><Icon name={t}/>{t}</button>)}</nav>}
       </header>
       {error && (
         <section className="error" role="alert">
@@ -591,24 +609,22 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
           ) : (
             (
               <div className="challenge-decision-grid season-play athlete-play">
+                <div className="mobile-season-strip"><b>第{Math.floor(c.athlete.day/7)+1}週</b><span>{weight(c.athlete.body).toFixed(1)} kg · 疲労 {Math.round(c.athlete.systemicFatigue*100)}</span>{goalMeet&&<small>{goalMeet.name}まであと{Math.ceil((goalMeet.date-c.athlete.day)/7)}週</small>}</div>
                 <section className="career-portrait" aria-label="現在の身体">
                   <BodyView body={c.athlete.body} selected={part} model={c.versions.model}
-                    hair={c.athlete.appearance.hair} presentation="home" defaultClip="GymIdle" careerFrame={careerFrame} focusParts={plan&&plan.priority!=="balanced"?priorityParts[plan.priority]:undefined} preview />
+                    hair={c.athlete.appearance.hair} presentation="club" awards={run.records.filter(x=>x.show&&x.show.rank<=3).length} upgraded={!!c.progress?.homeEquipmentOwned||c.athlete.life.money>=500000} onPortrait={setPortrait} defaultClip="GymIdle" careerFrame={careerFrame} focusParts={plan&&plan.priority!=="balanced"?priorityParts[plan.priority]:undefined} />
                   <div className="portrait-actions">
                     <button onClick={()=>setCareerFrame(careerFrame==="upper"?"full":"upper")}>{careerFrame==="upper"?"全身を見る":"上半身を見る"}</button>
                     <button onClick={()=>setInspectBody(true)}>身体を詳しく見る</button>
                   </div>
                   {plan && plan.priority!=="balanced" && <span className="focus-note">今回の重点 · {PRIORITIES[plan.priority]}</span>}
                 </section>
-                <dl className="career-vitals">{[
-                  ["筋質量",muscleMass(c.athlete.body).toFixed(1)+" kg"],["体脂肪率",fatPercent(c.athlete.body).toFixed(1)+" %"],
-                  ["回復",Math.round((1-c.athlete.systemicFatigue)*100)+"/100"],["ポージング",Math.round((c.progress?.posing??0)*100)+"/100"]
-                ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-                {run.season&&<SeasonCalendar run={run} save={save} busy={busy}/>}
+                <aside className="game-rail"><details className="metrics-fold" open={!mobilePlay}><summary>身体の状態・成長</summary><DecisionMetrics run={run}/></details>{goalMeet&&<details className="meet-fold" key={goalMeet.key+run.records.length} open={(!entryProblem(run,goalMeet)||run.season?.entries.some(entry=>entry.key===goalMeet.key&&entry.state==="entered"))||undefined}><summary><small>♜ 次の大会</small><strong>{goalMeet.name}</strong><span>開催まであと <b>{Math.ceil((goalMeet.date-c.athlete.day)/7)}</b> 週</span></summary><SeasonCalendar run={run} save={save} busy={busy}/></details>}<Rivals run={run}/>{run.status==="planning"&&<div className="advance-bar"><button className="primary" disabled={busy||!plan||!!evaluation?.errors.length} onClick={()=>{if(!plan)return;if(!highFee&&evaluation&&evaluation.upfront>=50000){setHighFee(true);return;}void guarded(async()=>{await commit(confirmStrategy(run,plan));setHighFee(false);setPlan(null);});}}>{highFee&&evaluation?"初期費用"+money(evaluation.upfront)+"を支払い進める":plan?"この方針で"+Math.floor(periodDays(run)/7)+"週"+(periodDays(run)%7?periodDays(run)%7+"日":"")+"進める":"方針を選んでください"}</button></div>}</aside>
                 {run.status==="planning" && <section className="challenge-workbench">
+                  <div className="play-brand"><ClubLogo/><p>その選択が、身体になる。</p></div>
                   <div className="challenge-issue">
                     <h2>{run.origin ? (run.storyVersion===2?decisionScene(run).title:currentEpisode(run).title) : chapter}</h2>
-                    <p>{challengeIssue(run)}</p>
+                    <details className="issue-story" key={n}><summary>{challengeIssue(run)}</summary><p>{challengeIssue(run)}</p></details>
                     {import.meta.env.DEV && run.origin && run.storyVersion===2 && new URLSearchParams(location.search).has("story-debug") && <details><summary>開発用・出来事の選出理由</summary>{decisionScene(run).entries.map((x,i)=><p key={i}>{x.event} · {x.eligible?"候補":"対象外"} · {x.reason} {x.source?"決断"+x.source.number:""}</p>)}</details>}
 
                     <small>今回の期間 · {periodDays(run)}日</small>
@@ -616,19 +632,23 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
                   <div className="challenge-strategies" id="challenge-options">
                     {candidates.map((p) => {
                       const v = inspectStrategy(run, p);
+                      const loadWarning=p.effort==="hard"&&c.athlete.systemicFatigue>.55?"高疲労・強度注意":"";
                       return (
-                        <button key={p.id} className="choice-card" aria-pressed={plan?.id===p.id} onClick={()=>choose(p)}>
+                        <button key={p.id} data-art={p.equipment==="home"||p.effort==="light"?2:p.coach||p.visitHours?1:0} className="choice-card" aria-pressed={plan?.id===p.id} onClick={()=>choose(p)}>
                           <strong>{p.name}</strong><span className="choice-hint">{choiceHint(p)}</span>
                           {(v.upfront>0||p.bookingFee||v.food.insufficient||p.contest) && <small>{[v.upfront>0?"初期費用 "+money(v.upfront):"",v.food.insufficient?"食事に不足あり":"",p.contest?"出場予定":""].filter(Boolean).join(" · ")}</small>}
+                          <small className="choice-load">{c.progress && c.athlete.day<c.progress.injuryUntil?"負傷中・回復優先 · ":p.effort==="hard"?"高負荷 · ":""}{p.minutes}分／回 · 睡眠{p.sleep}h · 勤務{Math.round(p.workRatio*100)}%{v.warnings.length?" · 食事要確認":""}{loadWarning?" · "+loadWarning:""}</small>
                           {plan?.id===p.id&&<b>✓ 選択中</b>}
                         </button>
                       );
                     })}
                   </div>
-                  {plan&&evaluation&&<details><summary>選んだ方針の詳細</summary><p>目的 {GOALS[plan.goal]} · 睡眠{plan.sleep}時間 · 食費上限{money(plan.budget)}/日。{plan.coach?"継続指導あり。":"自主練習。"} {plan.tradeoff} 期間収支の見込み {money(evaluation.net)}。</p><button onClick={()=>setEdit("basic")}>生活・練習を調整する</button>{evaluation.food.insufficient&&<button onClick={()=>choose({...plan,foodStyle:"budget",budget:Math.max(1500,plan.budget)})}>自炊中心・日額1,500円以上で再計算</button>}</details>}
+                  <div className="play-shortcuts">{["食事","学業","財政"].map((s,i)=><button key={s} onClick={()=>openTool(s)}><Icon name={s}/>{["食事プラン","生活時間","所持金確認"][i]}</button>)}</div>
+                  <Forecast run={run} plan={plan} valid={!!evaluation&&!evaluation.errors.length}/>
+                  {plan&&evaluation&&<details><summary>選んだ方針の詳細</summary><p>目的 {GOALS[plan.goal]} · 睡眠{plan.sleep}時間 · 食費上限{money(plan.budget)}/日。{plan.coach?"継続指導あり。":"自主練習。"} {plan.tradeoff} 週間の練習予定 {Math.round(evaluation.minutes)}分。{plan.autoRecovery?"疲労時は自動で休養を調整。":"休養は手動で調整。"} 期間収支の見込み {money(evaluation.net)}。</p><button onClick={()=>setEdit("basic")}>生活・練習を調整する</button>{evaluation.food.insufficient&&<button onClick={()=>choose({...plan,foodStyle:"budget",budget:Math.max(1500,plan.budget)})}>自炊中心・日額1,500円以上で再計算</button>}</details>}
                   {last&&<aside className="last-decision"><h3>前の期間</h3><p>{last.response}</p><p>筋質量 {formatDelta(muscleMass(last.after)-muscleMass(last.before),2,"kg")} · 資金 {formatDelta(last.afterMoney-last.beforeMoney,0,"円")}</p><button onClick={()=>setSelectedRecord(last)}>身体と収支の記録</button></aside>}
                   {plan&&evaluation?.errors.map(msg=><p role="alert" key={msg}>{msg}</p>)}
-                  <div className="advance-bar"><button className="primary" disabled={busy||!plan||!!evaluation?.errors.length} onClick={()=>{if(!plan)return;if(!highFee&&evaluation&&evaluation.upfront>=50000){setHighFee(true);return;}void guarded(async()=>{await commit(confirmStrategy(run,plan));setHighFee(false);setPlan(null);});}}>{highFee&&evaluation?"初期費用"+money(evaluation.upfront)+"を支払い進める":plan?"この方針で"+Math.floor(periodDays(run)/7)+"週"+(periodDays(run)%7?periodDays(run)%7+"日":"")+"進める":"方針を選んでください"}</button></div>
+
                 </section>}
               </div>
             )
@@ -652,6 +672,9 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
           </button>
         ))}
       </nav>
+      {utility&&<ModalSheet title={utility} onClose={()=>setUtility("")}>
+        {utility==="財政"?<p>所持金 {money(c.athlete.life.money)} ／ 月収 {money(c.athlete.life.income)} ／ 固定費 {money(c.athlete.life.fixed)}</p>:utility==="設定"?<label>描画品質<select defaultValue={localStorage.getItem("bulk-life-quality")??(innerWidth<=800?"light":"standard")} onChange={e=>setPresentation("quality",e.target.value)}><option value="light">軽量</option><option value="standard">標準</option></select></label>:<><p>{utility==="食事"?"現在の計画 "+c.plan.calories+" kcal・たんぱく質 "+c.plan.protein+" g":utility==="睡眠"?"睡眠計画 "+c.plan.sleep+"時間":"現在の勤務・学業 "+c.athlete.life.work+"時間／週"}</p><p>調整する方針を選んでください。</p>{candidates.map(p=><button key={p.id} onClick={()=>{choose(p);setEdit(utility==="食事"?"food":"basic");setUtility("")}}>{p.name}</button>)}</>}
+      </ModalSheet>}
       {edit && plan && evaluation && (
         <ModalSheet
           title={edit

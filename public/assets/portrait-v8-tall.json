@@ -71,8 +71,8 @@
     "BL_V4_TrainingTank",
     "BL_V4_TrainingShorts"
   ],
-  "glbBytes": 16151948,
-  "sha256": "3edf3fd1634536ea3ca81d74b3ae25d7742026106961ce00b15f3f894e5abd65",
+  "glbBytes": 15888964,
+  "sha256": "eec8970e9ddecb68dd2fbf3885f94bc20145f84f5d610047637f6e7846647574",
   "triangles": 73424,
   "expressionMorphs": [
     "blink"

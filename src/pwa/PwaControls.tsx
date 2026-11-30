@@ -53,10 +53,11 @@ export function PwaSettings({ state: s }: { state: PwaState }) {
         </p>
       ) : (
         <>
+          {!s.ready&&!s.requested&&<button onClick={s.prepare}>オフライン用データを保存する</button>}
           <p>
             {s.ready
               ? "オフライン準備済み。育成・大会・記録・3Dをこの版のまま使えます。外部の出典リンクは通信が必要です。"
-              : "オフライン用データを準備しています。最初はオンラインのままお待ちください。"}
+              : s.requested?"オフライン用データを準備中です。":"通常のプレイは使用する素材だけを読み込みます。"}
           </p>
           <button onClick={() => void s.check()}>アプリの更新を確認</button>
         </>

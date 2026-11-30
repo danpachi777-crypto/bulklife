@@ -1,0 +1,60 @@
+[
+  {
+    "width": 960,
+    "height": 720,
+    "readyMs": 41896,
+    "home": "32.7 fps | 49 calls | 243484 tris | G37 T32 | DPR1.0 | 960×678 CSS\n/assets/athlete-v8-standard.glb?revision=acc8280920ab",
+    "play": "54.8 fps | 49 calls | 243484 tris | G25 T30 | DPR1.0 | 960×668 CSS\n/assets/athlete-v8-tall.glb?revision=515e080095d7",
+    "assets": [
+      {
+        "file": "/assets/club-gym.glb",
+        "bytes": 4329236
+      },
+      {
+        "file": "/assets/athlete-v8-standard.glb",
+        "bytes": 15672456
+      },
+      {
+        "file": "/assets/dumbbell-v1.glb",
+        "bytes": 13056
+      },
+      {
+        "file": "/assets/gym-v4-room.glb",
+        "bytes": 590168
+      },
+      {
+        "file": "/assets/athlete-v8-tall.glb",
+        "bytes": 15888932
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "readyMs": 35197,
+    "home": "29.0 fps | 25 calls | 121743 tris | G37 T30 | DPR1.0 | 390×329 CSS\n/assets/athlete-v8-standard.glb?revision=acc8280920ab",
+    "play": "30.8 fps | 25 calls | 121743 tris | G37 T30 | DPR1.0 | 369×279 CSS\n/assets/athlete-v8-tall.glb?revision=515e080095d7",
+    "assets": [
+      {
+        "file": "/assets/club-gym.glb",
+        "bytes": 4329236
+      },
+      {
+        "file": "/assets/athlete-v8-standard.glb",
+        "bytes": 15672456
+      },
+      {
+        "file": "/assets/dumbbell-v1.glb",
+        "bytes": 13056
+      },
+      {
+        "file": "/assets/gym-v4-room.glb",
+        "bytes": 590168
+      },
+      {
+        "file": "/assets/athlete-v8-tall.glb",
+        "bytes": 15888932
+      }
+    ]
+  }
+]

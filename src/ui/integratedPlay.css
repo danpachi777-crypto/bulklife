@@ -1,0 +1,921 @@
+.sport-game {
+  --lime: #c6ff00;
+  --ink: #101211;
+  --panel: #101211ed;
+  --edge: #555951;
+  background: #121513;
+  color: #f4f5ef;
+  color-scheme: dark;
+  font-family: "Yu Gothic UI", Meiryo, sans-serif;
+}
+main.sport-game {
+  max-width: none;
+  margin: 0;
+  padding: 1rem max(1rem, 4vw) 6rem;
+  min-height: 100svh;
+}
+main.gym-active {
+  padding: 0 2vw 6rem;
+  isolation: isolate;
+  position: relative;
+}
+.sport-game button,
+.sport-game select {
+  color: #f7f8f5;
+  background: #252924;
+  border: 1px solid #63675f;
+  border-radius: 4px;
+}
+.sport-game button:focus-visible,
+.sport-game summary:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
+}
+main.sport-game .challenge-header {
+  background: #090b0afa;
+  color: white;
+  border-color: #474b44;
+  max-width: none;
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.45rem 1rem;
+  margin: 0 -2vw 0.6rem;
+  position: relative;
+  z-index: 2;
+  min-height: 55px;
+}
+.sport-game .challenge-header h1 {
+  font-size: 1rem;
+}
+.gym-active .challenge-header p,
+.gym-active .challenge-header > div:nth-last-child(2) > b {
+  display: none;
+}
+.gym-active .challenge-header > div {
+  font-size: 0.76rem;
+}
+.play-avatar {
+  width: 38px;
+  height: 44px;
+  object-fit: cover;
+}
+.play-global {
+  margin-left: auto;
+  display: flex;
+  gap: 0.25vw;
+}
+.play-global button,
+.play-shortcuts button {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.play-global button {
+  font-size: 0.85rem;
+  padding: 0.65em 0.5em;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+.play-global button[aria-current] {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.play-global svg,
+.play-shortcuts svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.sport-game .athlete-play {
+  max-width: 1600px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 42fr) minmax(0, 29fr) minmax(0, 29fr);
+  gap: 0 1.5vw;
+  align-items: start;
+}
+.sport-game .career-portrait {
+  position: fixed;
+  inset: 52px 0 0;
+  z-index: -1;
+  border: 0;
+  border-radius: 0;
+  background: #151715;
+}
+.sport-game .career-portrait .body-view,
+.sport-game .career-portrait .body-studio {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+.sport-game .portrait-actions {
+  position: fixed;
+  bottom: 66px;
+  right: 30%;
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+}
+.sport-game .portrait-actions button {
+  background: #161a17de;
+  color: white;
+  font-size: 0.72rem;
+}
+.sport-game .focus-note {
+  position: absolute;
+  top: 12%;
+  left: 47%;
+  max-width: 13rem;
+}
+.sport-game .athlete-play .challenge-workbench {
+  grid-column: 1;
+  grid-row: 1;
+  background: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.play-brand {
+  width: 73%;
+  margin-bottom: 0.4rem;
+  text-align: center;
+}
+.play-brand svg {
+  width: 100%;
+  max-height: 10vh;
+}
+.play-brand p {
+  font-size: 0.9rem;
+  font-weight: bold;
+  margin: 0.05em;
+}
+.sport-game .challenge-issue {
+  padding: 0.4rem 0.65rem;
+  background: #111411e8;
+  color: white;
+  border-left: 4px solid var(--lime);
+}
+.sport-game .challenge-issue h2 {
+  font-size: 1.12rem;
+  margin: 0;
+}
+.sport-game .challenge-issue p {
+  font-size: 0.94rem;
+  line-height: 1.45;
+  margin: 0.25em 0;
+}
+.sport-game .challenge-issue small {
+  color: #bfc8b9;
+}
+.sport-game .challenge-strategies {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.45rem 0;
+}
+.sport-game .choice-card {
+  display: block;
+  color: white;
+  background-color: #111;
+  border: 1px solid #74776b;
+  border-radius: 5px;
+  padding: 0.55rem 0.8rem;
+  text-align: left;
+  background-size: cover;
+  background-position: center;
+  min-height: 66px;
+}
+.sport-game .choice-card[data-art="0"] {
+  background-image: linear-gradient(90deg, #080a08df, #080a08aa 62%, #080a0845),
+    url(/assets/action-0.webp);
+}
+.sport-game .choice-card[data-art="1"] {
+  background-image: linear-gradient(90deg, #080a08df, #080a08aa 62%, #080a0845),
+    url(/assets/action-1.webp);
+}
+.sport-game .choice-card[data-art="2"] {
+  background-image: linear-gradient(90deg, #080a08df, #080a08aa 62%, #080a0845),
+    url(/assets/action-2.webp);
+}
+.sport-game .choice-card strong {
+  display: block;
+  font-size: 1.12rem;
+  font-weight: 850;
+}
+.sport-game .choice-card .choice-hint {
+  display: block;
+  color: #f1f1eb;
+  font-size: 0.87rem;
+}
+.sport-game .choice-card small {
+  color: #d5d7c8;
+  font-size: 0.74rem;
+}
+.sport-game .choice-card[aria-pressed="true"] {
+  border: 2px solid var(--lime);
+  box-shadow: 0 0 8px #b3ed174d;
+}
+.sport-game .choice-card b {
+  font-size: 0.75rem;
+  color: var(--lime);
+}
+.play-shortcuts {
+  display: flex;
+  gap: 0.4rem;
+}
+.play-shortcuts button {
+  flex: 1;
+  justify-content: center;
+  font-size: 0.85rem;
+  min-height: 43px;
+}
+.game-rail {
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+}
+.game-rail section,
+.metrics-fold,
+.plan-forecast,
+.sport-game .last-decision,
+.sport-game .challenge-workbench > details {
+  background: var(--panel);
+  border: 1px solid #44483e;
+  color: white;
+  border-radius: 4px;
+  padding: 0.65rem;
+  margin-bottom: 0.45rem;
+}
+.game-rail h2,
+.plan-forecast h3 {
+  font-size: 1rem;
+  border-left: 4px solid var(--lime);
+  padding-left: 0.5em;
+  margin: 0.2em 0 0.5em;
+}
+.metrics-fold > summary {
+  display: none;
+}
+.metrics-fold section {
+  border: 0;
+  padding: 0.2em;
+  margin: 0;
+}
+.game-rail dl,
+.plan-forecast dl {
+  margin: 0;
+}
+.game-rail dl div {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.25em 0;
+  border-top: 1px solid #363932;
+}
+.game-rail dt,
+.game-rail small {
+  font-size: 0.78rem;
+}
+.game-rail dd {
+  margin-left: auto;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+.game-rail svg {
+  width: 1em;
+  height: 1em;
+}
+.game-rail meter {
+  flex: 1;
+  min-width: 2em;
+  max-width: 9em;
+  accent-color: var(--lime);
+}
+.game-rail meter::-webkit-meter-optimum-value {
+  background: var(--lime);
+}
+.game-rail .muscle-track dd {
+  font-size: 0.75rem;
+}
+.sport-game .game-rail .season-calendar {
+  background: var(--panel);
+  color: white;
+  border: 1px solid #a8bb40;
+  padding: 0.65rem;
+}
+.sport-game .season-calendar article {
+  background: none;
+  color: inherit;
+}
+.rival-link {
+  width: 100%;
+  min-height: 42px;
+}
+.rival-scores {
+  width: 100%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rival-scores th:first-child {
+  text-align: left;
+}
+.plan-forecast {
+  margin-top: 0.45rem;
+}
+.plan-forecast dl {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.plan-forecast dt,
+.plan-forecast small {
+  font-size: 0.74rem;
+}
+.plan-forecast dd {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: bold;
+}
+.sport-game .advance-bar {
+  left: auto;
+  right: 1.8vw;
+  width: 27vw;
+  max-width: 420px;
+  transform: none;
+  background: transparent;
+  padding: 0;
+}
+.sport-game .advance-bar button {
+  background: var(--lime);
+  color: #141800;
+  font-size: 1.07rem;
+  font-weight: 850;
+  border: 1px solid #d4ff61;
+}
+.sport-game .advance-bar button:disabled {
+  background: #44483d;
+  color: #e2e6d9;
+}
+.sport-game .challenge-nav {
+  background: #111410;
+  border-color: #63675b;
+}
+.sport-game .challenge-nav button {
+  color: #f8faef;
+  background: #151815;
+}
+.sport-game .challenge-nav button[aria-current] {
+  color: var(--lime);
+}
+body:has(.sport-game) .edit-panel {
+  background: #171a17;
+  color: #f5f6ef;
+}
+body:has(.sport-game) .edit-panel header {
+  background: #171a17;
+  color: white;
+}
+body:has(.sport-game) .edit-panel button {
+  background: #2b3029;
+  color: white;
+}
+@media (max-width: 800px) {
+  main.gym-active {
+    padding: 0 0.65rem 8.8rem;
+  }
+  .sport-game .athlete-play {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .sport-game .career-portrait {
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    height: clamp(215px, 33svh, 310px);
+    order: 1;
+  }
+  .sport-game .portrait-actions {
+    position: absolute;
+    bottom: 0.25rem;
+    right: 0.25rem;
+  }
+  .sport-game .game-rail {
+    order: 2;
+  }
+  .sport-game .athlete-play .challenge-workbench {
+    order: 3;
+  }
+  .sport-game .metrics-fold > summary {
+    display: list-item;
+    cursor: pointer;
+  }
+  .sport-game .metrics-fold {
+    padding: 0.45rem;
+  }
+  .sport-game .play-brand {
+    display: none;
+  }
+  .sport-game .advance-bar {
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: none;
+    background: #10120f;
+    padding: 0.3rem 0.7rem;
+  }
+  .gym-active .challenge-header {
+    flex-wrap: wrap;
+  }
+  .gym-active .play-global {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .play-global button {
+    font-size: 0.65rem;
+    padding: 0.2rem;
+    min-height: 36px;
+    flex-direction: column;
+  }
+  .sport-game .challenge-workbench .choice-card {
+    min-height: 78px;
+  }
+  .sport-game .game-rail .season-calendar {
+    margin-bottom: 0.2rem;
+  }
+  .game-rail dl div {
+    padding: 0.12em 0;
+  }
+  .sport-game .focus-note {
+    left: 0.25rem;
+    top: 0.25rem;
+  }
+  .sport-game .athlete-play .game-rail,
+  .sport-game .athlete-play .challenge-workbench,
+  .sport-game .athlete-play .career-portrait {
+    width: 100%;
+  }
+}
+
+.sport-game .play-brand p {
+  color: #f4f4eb;
+  margin: 0;
+  line-height: 1.15;
+}
+.sport-game .choice-load {
+  display: block;
+}
+.sport-game .game-rail dl div {
+  padding: 0.1rem 0;
+  min-height: 0;
+  line-height: 1.24;
+}
+.game-rail section h2 {
+  margin: 0.25rem 0;
+}
+.game-rail section dl {
+  padding: 0;
+}
+.sport-game .game-rail section,
+.sport-game .game-rail .metrics-fold {
+  padding: 0.4rem 0.55rem;
+}
+.sport-game .game-rail .muscle-track dd {
+  white-space: nowrap;
+}
+.sport-game .game-rail dl dd,
+.sport-game .game-rail dl dt {
+  line-height: 1.32;
+}
+.sport-game .challenge-workbench .challenge-issue p {
+  line-height: 1.35;
+  margin: 0.2em 0;
+}
+.sport-game .challenge-workbench .choice-card strong {
+  line-height: 1.3;
+}
+.sport-game .challenge-workbench .choice-card .choice-hint {
+  line-height: 1.35;
+}
+.sport-game .choice-card b {
+  float: right;
+}
+.sport-game .challenge-nav button {
+  min-height: 40px;
+}
+.sport-game .challenge-nav {
+  padding: 0.15rem;
+}
+.sport-game .challenge-header > div p {
+  color: #d4d8cb;
+}
+@media (min-width: 801px) {
+  .sport-game .play-brand svg {
+    max-height: 7vh;
+  }
+  .sport-game .challenge-workbench .challenge-issue small {
+    font-size: 0.72rem;
+  }
+  .sport-game .challenge-workbench .choice-card {
+    padding: 0.36rem 0.65rem;
+  }
+  .gym-active .challenge-header {
+    min-height: 46px;
+    padding-top: 0.17rem;
+    padding-bottom: 0.17rem;
+  }
+  .gym-active .challenge-header h1 {
+    margin: 0.1rem;
+  }
+  .sport-game .game-rail .season-calendar article p,
+  .sport-game .game-rail .season-calendar article h3 {
+    margin: 0.1em 0;
+  }
+}
+
+.issue-story summary {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  cursor: pointer;
+  color: #efefe8;
+}
+.issue-story summary::before {
+  content: "▸ ";
+  color: var(--lime);
+}
+.issue-story[open] summary {
+  font-size: 0;
+}
+.issue-story[open] summary:after {
+  content: "状況を閉じる";
+  font-size: 0.8rem;
+}
+.sport-game .challenge-issue h2 {
+  line-height: 1.24;
+}
+.sport-game .play-shortcuts button {
+  font-size: 0.78rem;
+  padding: 0.3rem 0.15rem;
+  white-space: nowrap;
+}
+.sport-game .play-shortcuts,
+.sport-game .play-shortcuts button {
+  min-height: 34px;
+}
+.sport-game .challenge-workbench .choice-card b {
+  float: none;
+  display: inline;
+  margin-left: 0.3em;
+}
+.sport-game .challenge-workbench .choice-card .choice-load {
+  display: inline;
+  margin-right: 0.4em;
+}
+.sport-game .play-brand svg {
+  display: block;
+}
+.sport-game .play-brand p {
+  font-size: 0.8rem;
+}
+.sport-game .plan-forecast h3 {
+  margin: 0.1em 0 0.25em;
+}
+@media (min-width: 801px) {
+  .sport-game .challenge-workbench .choice-card .choice-hint {
+    font-size: 0.82rem;
+  }
+  .sport-game .plan-forecast {
+    position: sticky;
+    bottom: 55px;
+    z-index: 1;
+  }
+  .sport-game .game-rail .season-calendar {
+    padding: 0.35rem 0.6rem;
+  }
+  .sport-game .game-rail .season-calendar p,
+  .sport-game .game-rail .season-calendar small {
+    line-height: 1.2;
+  }
+  .sport-game .challenge-nav {
+    max-width: none;
+    width: 100%;
+  }
+}
+
+.sport-game .challenge-workbench .issue-story {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.sport-game .challenge-workbench .issue-story summary {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+}
+.sport-game .game-rail .season-calendar article {
+  padding: 0.25em 0.35em;
+}
+.sport-game .game-rail .season-calendar article p {
+  font-size: 0.8rem;
+}
+.sport-game .game-rail .season-calendar article h3 {
+  font-size: 1.02rem;
+}
+.sport-game .rival-link {
+  min-height: 33px;
+  font-size: 0.8rem;
+}
+.sport-game .plan-forecast dd {
+  color: #d3ff64;
+}
+.sport-game .plan-forecast dd[data-direction="cost"] {
+  color: #ffc490;
+}
+@media (min-width: 801px) {
+  .sport-game .game-rail .advance-bar {
+    position: static;
+    width: 100%;
+    margin: 0.45rem 0;
+  }
+  .sport-game .athlete-play .game-rail {
+    position: relative;
+  }
+  .sport-game .plan-forecast {
+    position: static;
+  }
+  .sport-game .challenge-workbench {
+    align-self: start;
+  }
+  .sport-game .metrics-fold dl div {
+    margin: 0;
+    padding: 0.1rem 0;
+    min-height: 0;
+  }
+  .gym-active .challenge-header {
+    padding-block: 0;
+  }
+  .gym-active .play-avatar {
+    width: 34px;
+    height: 38px;
+  }
+  .sport-game .choice-card {
+    scroll-margin-bottom: 100px;
+  }
+}
+
+.meet-fold {
+  padding: 0.35em 0.6em;
+  margin: 0.2em 0;
+  background: #151811ed;
+  border: 1px solid #81952c;
+  border-radius: 4px;
+}
+.meet-fold summary {
+  cursor: pointer;
+  line-height: 1.2;
+}
+.meet-fold summary strong,
+.meet-fold summary span {
+  display: block;
+}
+.meet-fold summary small,
+.meet-fold summary b {
+  color: var(--lime);
+}
+.meet-fold summary span {
+  font-size: 0.8rem;
+}
+.sport-game .game-rail .meet-fold .season-calendar {
+  margin-top: 0.45rem;
+}
+.sport-game .game-rail .metrics-fold dl div {
+  min-height: 0;
+  line-height: 1.05;
+  padding: 0.1rem 0;
+}
+.sport-game .game-rail dl dd {
+  padding: 0;
+  margin-block: 0;
+}
+.sport-game .game-rail .metrics-fold section {
+  margin: 0;
+  padding: 0.25rem;
+}
+.sport-game .game-rail .metrics-fold h2 {
+  margin: 0.05rem 0 0.25rem;
+}
+.sport-game .game-rail .muscle-track dl {
+  margin: 0;
+}
+.sport-game .game-rail .muscle-track div {
+  height: 1.3rem;
+}
+.sport-game .game-rail .advance-bar {
+  margin: 0.25rem 0;
+}
+.sport-game .play-level {
+  font-size: 0.65rem;
+  color: #d2e874;
+}
+@media (min-width: 801px) {
+  .gym-active .challenge-header h1 small:last-child {
+    font-size: 0.68rem;
+  }
+  .sport-game .game-rail .advance-bar {
+    position: sticky;
+    bottom: 55px;
+  }
+  .sport-game .game-rail .rival-link {
+    padding: 0.18rem;
+  }
+  .gym-active .challenge-header > div:first-of-type span {
+    font-size: 0.72rem;
+  }
+}
+
+.sport-game .game-rail .meet-fold summary {
+  color: #fafbf4;
+  padding: 0.15rem 0.3rem;
+}
+.sport-game .game-rail .meet-fold summary strong {
+  color: #fff;
+}
+.sport-game .game-rail .meet-fold summary span {
+  color: #e2e6d9;
+}
+.sport-game .choice-card .choice-load {
+  font-variant-numeric: tabular-nums;
+}
+.sport-game .meet-fold[open] summary {
+  margin-bottom: 0.2rem;
+}
+.sport-game .game-rail .rival-link {
+  color: #dcf4ac;
+}
+.sport-game .game-rail .advance-bar button:not(:disabled) {
+  box-shadow: 0 0 0.45rem #acde154f;
+}
+.sport-game .game-rail .metrics-fold summary {
+  color: #edf3db;
+}
+@media (min-width: 801px) {
+  .sport-game .game-rail .metrics-fold h2 {
+    font-size: 0.94rem;
+  }
+  .sport-game .game-rail .metrics-fold dl dt,
+  .sport-game .game-rail .metrics-fold dl dd {
+    line-height: 1.13;
+  }
+  .sport-game .game-rail .muscle-track div {
+    height: 1.15rem;
+  }
+}
+
+.mobile-season-strip {
+  display: none;
+}
+@media (max-width: 800px) {
+  .sport-game .mobile-season-strip {
+    order: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.7rem;
+    padding: 0.4rem 0.6rem;
+    color: #fff;
+    background: #191c18;
+  }
+  .mobile-season-strip b {
+    color: var(--lime);
+  }
+  .mobile-season-strip small {
+    flex-basis: 100%;
+    color: #d1d9c7;
+  }
+  .sport-game .game-rail .advance-bar {
+    position: fixed;
+    z-index: 16;
+    margin: 0;
+  }
+  .sport-game .game-rail .advance-bar button {
+    min-height: 50px;
+  }
+  .sport-game .play-global {
+    flex-wrap: wrap;
+  }
+}
+
+main.sport-game.gym-active:has(.athlete-play) {
+  background: #101311;
+  color: #f7f8f2;
+}
+@media (max-width: 800px) {
+  main.sport-game.gym-active:has(.athlete-play) .challenge-header {
+    display: flex;
+    gap: 0.2rem 0.45rem;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 0.2rem 0.5rem;
+    margin: 0 -0.65rem 0.2rem;
+    flex-wrap: wrap;
+  }
+  main.gym-active:has(.athlete-play) .challenge-header > div {
+    display: block;
+    padding: 0;
+    min-width: 0;
+  }
+  main.gym-active:has(.athlete-play) .challenge-header > div:nth-last-child(2) {
+    margin-left: auto;
+    text-align: right;
+  }
+  main.gym-active:has(.athlete-play)
+    .challenge-header
+    > div:nth-last-child(2)
+    > b {
+    display: none;
+  }
+  main.gym-active:has(.athlete-play) .challenge-header h1 small {
+    display: inline-block;
+    font-size: 0.66rem;
+    margin: 0 0.3rem;
+  }
+  main.gym-active .challenge-header .play-global {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+  main.gym-active .challenge-header .play-global button {
+    flex: 1;
+    padding: 0 0.05rem;
+    min-height: 34px;
+  }
+  .sport-game .game-rail {
+    order: 4;
+  }
+  .sport-game .athlete-play .challenge-workbench {
+    order: 2;
+  }
+  .sport-game .game-rail .advance-bar {
+    position: fixed !important;
+    bottom: calc(53px + env(safe-area-inset-bottom));
+    width: 100%;
+    right: 0;
+  }
+  .sport-game .game-rail .advance-bar button {
+    width: 100%;
+  }
+  .sport-game .challenge-workbench .choice-card .choice-hint {
+    font-size: 1rem;
+  }
+}
+
+.sport-game
+  :is(
+    .challenge-period,
+    .challenge-ending,
+    .challenge-memory,
+    .challenge-running,
+    .challenge-contests article,
+    .challenge-contests details,
+    .award-gate,
+    .challenge-record-row
+  ) {
+  background: #171b18;
+  color: #eef2e9;
+  border-color: #52584c;
+  border-radius: 4px;
+}
+.sport-game
+  :is(.challenge-period, .challenge-ending, .challenge-contests)
+  :is(h2, h3, h4) {
+  color: #f4f5ed;
+}
+.sport-game .challenge-result-numbers b {
+  color: var(--lime);
+}
+.sport-game .muted {
+  color: #c2c8be;
+}
+.sport-game .challenge-period .primary,
+.sport-game .challenge-ending .primary {
+  background: var(--lime);
+  color: #161912;
+}
+.opening-create .creation-panel {
+  background: #171b18f5;
+  color: #f7f7ec;
+  border: 1px solid #69705c;
+}
+.opening-create .creation-panel :is(h2, h3, p, small, label) {
+  color: inherit;
+}
+.opening-create .creation-panel blockquote {
+  color: #c9e68b;
+}
+.opening-create .creation-panel .primary {
+  background: #c6ff00;
+  color: #131710;
+}

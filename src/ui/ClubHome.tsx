@@ -27,7 +27,7 @@ const glyphs: Record<string, string> = {
   体脂肪率: "M5 20 19 4M7 4a2 2 0 1 0 .1 0M17 16a2 2 0 1 0 .1 0",
   推定FFM: "m2 14 3-6 4 6 4-10 3 10 4-4",
 };
-function Icon({ name }: { name: string }) {
+export function Icon({ name }: { name: string }) {
   return (
     <svg
       aria-hidden="true"
@@ -42,7 +42,7 @@ function Icon({ name }: { name: string }) {
     </svg>
   );
 }
-function Stat({
+export function Stat({
   label,
   value,
   unit,
