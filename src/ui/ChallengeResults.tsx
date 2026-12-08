@@ -1,4 +1,4 @@
-import {findEdition} from "../core/seasonCircuit";
+import {careerRoute,SERIES,findEdition} from "../core/seasonCircuit";
 import {BodyComparison} from "./BodyComparison";
 import {profile} from "../core/lifeStory";
 import { useEffect, useState } from "react";
@@ -15,7 +15,7 @@ import {
 import { formatDelta } from "../core/planning";
 import { LEAGUE, TIERS } from "../core/challenge";
 import { LOCAL_AXES } from "../core/localEvaluation";
-import { PRIORITIES } from "../core/coach";
+import { PRIORITIES, priorityParts } from "../core/coach";
 import { exerciseById,loadSpec } from "../core/exercises";
 import type {
   ChallengeRun,
@@ -31,18 +31,18 @@ function downloadShowCard(s:ChallengeShow){
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="680" viewBox="0 0 1000 680"><rect width="1000" height="680" fill="#173b2c"/><rect x="24" y="24" width="952" height="632" rx="12" fill="none" stroke="#d8ef83" stroke-width="3"/><text x="64" y="105" fill="#d8ef83" font-size="42" font-family="sans-serif">BULK LIFE</text>${lines.map((line,i)=>`<text x="64" y="${185+i*72}" fill="#f0f6e8" font-size="${i===2?48:30}" font-family="sans-serif">${escape(line)}</text>`).join('')}</svg>`;
  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`BULK-LIFE-decision-${s.decision}-result.svg`;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-type StrategyPriority = DecisionRecord["strategy"]["priority"];
 export function ChallengePeriod({
   record: r,
   career,
   onNext,
   onBody,
-  archived = false,
+  run, onLesson, archived = false,
 }: {
   record: DecisionRecord;
   career: Career;
   onNext: () => void;
   onBody: (focus?:Part) => void;
+  run:ChallengeRun; onLesson?:(axis:keyof typeof LOCAL_AXES)=>void;
   archived?: boolean;
 }) {
   const [compare, setCompare] = useState(false),
@@ -51,8 +51,18 @@ export function ChallengePeriod({
       p,
       delta: r.after.muscle[p] - r.before.muscle[p],
     })).sort((a, b) => b.delta - a.delta);
-  const focusParts:Record<StrategyPriority,Part[]> = {balanced:[],arms:["biceps","triceps","forearms"],chest:["chest","upperChest"],back:["lats","upperBack","erectors"],shoulders:["frontDelts","sideDelts","rearDelts"],legs:["quads","hamstrings","glutes","calves"]};
-  const targets=focusParts[r.strategy.priority];
+  const targets = r.strategy.priority === "balanced" ? [] : priorityParts[r.strategy.priority];
+  const show=r.show, focus=r.strategy.targetPart??targets[0]??changes[0].p;
+  const previousShows=run.records.filter(x=>x.number<r.number && x.show).map(x=>x.show!);
+  const sameMeet=(a:ChallengeShow,b:ChallengeShow)=>a.edition&&b.edition?findEdition(a.edition).id===findEdition(b.edition).id:a.tier===b.tier;
+  const previous=show && previousShows.filter(x=>sameMeet(x,show)).at(-1);
+  const rival=show?.standings.filter(x=>x.id!=="player" && previous?.standings.some(y=>y.id===x.id)).sort((a,b)=>Math.abs(a.rank-show.rank)-Math.abs(b.rank-show.rank))[0];
+  const oldRival=previous?.standings.find(x=>x.id===rival?.id);
+  const opponent=show?.standings.find(x=>x.rank===show.rank-1);
+  const axes=Object.keys(LOCAL_AXES) as (keyof typeof LOCAL_AXES)[];
+  const loss=(k:typeof axes[number])=>((opponent?.score[k]??100)-(show?.score[k]??0))*LOCAL_AXES[k].weight;
+  const lesson=axes.sort((a,b)=>loss(b)-loss(a))[0];
+  const route=!archived && show && run.season?careerRoute(run).next:undefined;
   return (
     <section className="challenge-period">
       <span className="eyebrow">
@@ -78,6 +88,8 @@ export function ChallengePeriod({
       </div>
       <h3>今回の狙いと身体の変化</h3>
       {targets.length>0 && <p>{targets.map(k=>(k==="chest"?"大胸筋":LABELS[k])+" "+formatDelta(r.after.muscle[k]-r.before.muscle[k],3,"kg")).join(" ／ ")}</p>}
+      {r.strategy.targetPart && <p><strong>{LABELS[r.strategy.targetPart]}</strong>の筋量 {formatDelta(r.after.muscle[focus]-r.before.muscle[focus],3,"kg")}。{s.targetExercises && <>直接鍛えた種目は{Object.entries(s.targetExercises).map(([id,n])=>(exerciseById(id)?.name??id)+" "+n+"セット").join("、")||"実施なし"}。</>}</p>}
+      {s.foodDays && s.shortDays>0 && <p>不足の内訳はエネルギー {s.foodDays.energy}日、たんぱく質 {s.foodDays.protein}日、計画した量を食べ切れなかった日 {s.foodDays.execution}日です。同じ日に重なることがあります。</p>}
       {r.response && <blockquote>{r.response}</blockquote>}
       <p>
         今回の狙いは「{r.strategy.aim}」。練習{s.trainingDays}日・実施{s.sets}/
@@ -108,18 +120,25 @@ export function ChallengePeriod({
         筋量・脂肪・技術は別々に変化します。
       </p>
       <button onClick={() => setCompare(!compare)}>
-        {compare ? "比較を閉じる" : "前回と現在の身体を比べる"}
+        {compare ? "比較を閉じる" : "身体を並べて比べる"}
       </button>
       {compare && (
         <BodyComparison
-          before={r.before}
-          after={r.after}
+          focus={focus} labels={[previous?"前回の同大会":show?"期間開始時":"期間前",show?"今回の大会":"期間後"]}
+          before={previous?.body??r.before}
+          after={show?.body??r.after}
           model={career.versions.model}
         />
       )}
       {r.show && (
         <ChallengeShowView show={r.show} model={career.versions.model} initial={r.show.edition?'result':archived?'card':'entry'} />
       )}
+      {show && <section><h3>次の大会に持ち帰る課題</h3>
+        {rival && previous && oldRival && <p>{rival.name}との総合点差（自分 − 相手）は前回 {formatDelta(previous.score.total-oldRival.score.total,1,"点")} → 今回 {formatDelta(show.score.total-rival.score.total,1,"点")}。</p>}
+        <p>{opponent?opponent.name+"との差が配点込みで最も大きかった項目":"満点までの配点込みの伸びしろが最大の項目"}は{LOCAL_AXES[lesson].name}（{Math.max(0,loss(lesson)).toFixed(1)}点）。</p>
+        {onLesson && r.number<40 && <button onClick={()=>onLesson(lesson)} disabled={run.nextLesson?.decision===r.number+1 && run.nextLesson.axis===lesson}>{run.nextLesson?.decision===r.number+1?"次の作戦に保存済み":LOCAL_AXES[lesson].name+"を次の作戦候補に保存"}</button>}
+        {route && <p>次に狙える公式戦は{route.year}年の{route.name}。申込締切は{challengeDate(route.deadline)}、開催は{challengeDate(route.date)}です。</p>}
+      </section>}
       <details>
         <summary>収支と期間中の詳しい実績</summary>
         <p>
@@ -259,6 +278,7 @@ export function ChallengeShowView({
               opponent={rivalCompare ? nearest?.body : undefined}
               selected="chest"
               model={model}
+              title={s.edition ? findEdition(s.edition).name : LEAGUE[s.tier].name}
               stage={
                 s.tier === "national"
                   ? "local-national"
@@ -366,15 +386,22 @@ export function ChallengeEndingView({
       p,
       d: e.body.muscle[p] - r.initial.athlete.body.muscle[p],
     })).sort((a, b) => b.d - a.d);
+  const nameOf=(s:ChallengeShow)=>s.edition?findEdition(s.edition).name:LEAGUE[s.tier].name;
+  const level=(s:ChallengeShow)=>s.edition?SERIES.findIndex(x=>x.id===findEdition(s.edition!).id):TIERS.indexOf(s.tier);
+  const peak=records.filter(x=>x.show).sort((a,b)=>level(b.show!)-level(a.show!)||a.show!.rank-b.show!.rank)[0];
+  const surge=records.slice().sort((a,b)=>(muscleMass(b.after)-muscleMass(b.before))-(muscleMass(a.after)-muscleMass(a.before)))[0];
+  const turn=peak??surge;
   return (
     <section className="challenge-ending">
       <span className="eyebrow">{e.at}の決断が作ったキャリア</span>
-      <h2>{e.title ?? "自分の身体で、ここまで来た。"}</h2>
+      <h2>{peak?.show?nameOf(peak.show)+" "+peak.show.rank+"位":LABELS[parts[0].p]+" "+formatDelta(parts[0].d,2,"kg")+"で終えた育成生活"}</h2>
+      {e.title && <strong>{e.title}</strong>}
+      {turn && <p>転機は決断{turn.number}「{turn.strategy.name}」。{turn.stats.days}日間で{turn.stats.trainingDays}日練習し、筋質量は{formatDelta(muscleMass(turn.after)-muscleMass(turn.before),2,"kg")}。{peak?.show?"この期間に最高の大会成績を記録しました。":"この期間に筋質量の変化が最大になりました。"}</p>}
       <p>{e.text}</p>
       {r.origin && <section><h3>{profile(r.origin).title}</h3><p>{r.origin.birthplace}から始まった挑戦。{r.storyVersion===2 ? records.find(x=>x.fact?.action==="letter")?.response : profile(r.origin).ending}</p><blockquote>{profile(r.origin).wish}</blockquote></section>}
       {e.at===40 && r.domestic && <button aria-pressed={compareDomestic} onClick={()=>setCompareDomestic(!compareDomestic)}>{compareDomestic?"初日と比較する":"国内20回の身体と比較する"}</button>}
       <BodyComparison
-        before={compareDomestic&&r.domestic?r.domestic.body:r.initial.athlete.body}
+        focus={parts[0].p} before={compareDomestic&&r.domestic?r.domestic.body:r.initial.athlete.body}
         after={e.body}
         model={r.career.versions.model}
         labels={[compareDomestic?"国内20回の最後":"初日",e.at===20?"国内20回の最後":"世界40回の最後"]}

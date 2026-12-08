@@ -53,3 +53,12 @@ test('coach preferences and manual ownership persist, old saves stay unchanged, 
  const c=markManual(setupCoach(make()),['food']);const lib={...freshLibrary(3,4),activeId:c.athlete.id,ids:[c.athlete.id]};await save(lib,c);const restored=await loadCareer(c.athlete.id);assert.deepEqual(restored,c);assert.deepEqual(parseImport(await exportSave(lib)).careers[0].coachingGuide,c.coachingGuide);
  const legacy=make();validateCareer(legacy);assert.equal(legacy.coachingGuide,undefined);const bad=structuredClone(c);bad.coachingGuide!.budget=NaN;assert.throws(()=>validateCareer(bad));
 });
+
+test("abdominal priority prescribes direct work with either equipment setup",()=>{
+ for(const equipment of ["gym","home"] as const){
+   const c=setupCoach(make());c.progress!.equipment=equipment;
+   const plan=adoptCoach(c,proposeCoach(c,{priority:"abs"}));validateCareer(plan);
+   assert.equal(plan.plan.days[0].exercises![0].exerciseId,equipment==="home"?"weightedCrunch":"crunch");
+   assert.ok(simulateDay(plan)!.career.athlete.body.muscle.abs>plan.athlete.body.muscle.abs);
+ }
+});

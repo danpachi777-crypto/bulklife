@@ -6,7 +6,15 @@ import {GYM_ASSET_URL} from './portraitAsset';
 /** The actual beveled Blender room, shared by title, home and inspection. */
 export function GymRoom({club=false,light=false,awards=0,upgraded=false}:{club?:boolean;light?:boolean;awards?:number;upgraded?:boolean}={}){
   const asset=useLoader(GLTFLoader,club?(light?"/assets/club-gym-light.glb":"/assets/club-gym.glb"):GYM_ASSET_URL);
-  const root=useMemo(()=>{const s=asset.scene.clone(true);s.traverse(o=>{if(o instanceof Mesh){o.castShadow=!o.name.startsWith('GymFloor');o.receiveShadow=true;}});return s;},[asset]);
+  const root=useMemo(()=>{
+    const s=asset.scene.clone(true);
+    const backdrop=s.getObjectByName('GymV4Backdrop');
+    for(const part of [...(backdrop?.children ?? [])]){
+      if(part.name.startsWith('Bench'))s.attach(part);
+    }
+    s.traverse(o=>{if(o instanceof Mesh){o.castShadow=!o.name.startsWith('GymFloor');o.receiveShadow=true;}});
+    return s;
+  },[asset]);
   useEffect(()=>{if(club)root.traverse(o=>{const match=/^Award(\d)/.exec(o.name);if(match)o.visible=Number(match[1])<awards;if(o.name.startsWith('Upgrade'))o.visible=upgraded;});},[root,awards,club,upgraded]);
   const backdrop=root.getObjectByName('GymV4Backdrop');
   useFrame(({camera})=>{if(backdrop)backdrop.visible=camera.position.z>.4;});

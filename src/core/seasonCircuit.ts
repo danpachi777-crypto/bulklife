@@ -98,3 +98,17 @@ export function periodLength(r:ChallengeRun,n:number,day:number,old:number){
  const boundary=boundaries.map(([m,d])=>dateDay(m===1?year+1:year,m,d)).find(v=>v>day)!;
  return boundary-day;
 }
+
+/** Highest reachable official meet in the nearest available season, independent of the pinned calendar target. */
+export function careerRoute(r: ChallengeRun) {
+ const today=r.career.athlete.day;
+ const booked=pendingEdition(r);
+ const eligible=editions(r).filter(e=>e.id!=="gym" && e.deadline>=today && !qualifier(r,e)
+   && !r.season?.entries.some(x=>x.key===e.key)
+   && (r.season?.entries.filter(x=>x.state==="finished" && findEdition(x.key).year===e.year && findEdition(x.key).id!=="gym").length??0)<3);
+ const level=(e:Edition)=>SERIES.findIndex(s=>s.id===e.id);
+ const next=booked && booked.id!=="gym"?booked:eligible.sort((a,b)=>a.year-b.year||level(b)-level(a))[0];
+ const results=r.records.flatMap(x=>x.show?.edition?[{edition:findEdition(x.show.edition),rank:x.show.rank}]:[]);
+ const best=results.filter(x=>x.edition.id!=="gym").sort((a,b)=>level(b.edition)-level(a.edition)||a.rank-b.rank)[0];
+ return {best,next, following:next?SERIES[level(next)+1]:undefined};
+}

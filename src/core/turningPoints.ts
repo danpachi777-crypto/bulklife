@@ -1,4 +1,6 @@
-import {targetEdition} from "./seasonCircuit";
+import { LOCAL_AXES } from "./localEvaluation";
+import { partPriority } from "./priorities";
+import {careerRoute, pendingEdition, targetEdition} from "./seasonCircuit";
 import type {
   ChallengeRun,
   DecisionRecord,
@@ -242,9 +244,9 @@ export function turningPoint(
   );
   const focus = option(
     "target",
-    LABELS[strength.at(-1)!] + "を含む部位を重点にする",
+    LABELS[strength.at(-1)!] + "を直接鍛える",
     "これまでの記録から重点部位を決めて練習した。",
-    { minutes: 55 },
+    { minutes: 55, targetPart: strength.at(-1)!, priority: partPriority[strength.at(-1)!] },
   );
   const phaseScenes: Record<string, Scene> = {
     away: {
@@ -585,12 +587,28 @@ export function turningPoint(
       scene={...scene,title:"次の開催までの仕上げ方",text:goal.name+"まであと"+weeks+"週。"+(weeks<=4?"疲労を抜きながら立ち姿を確かめたい。":weeks<=8?"審査の流れを想定して、ポーズを通す時間を取れる。":"まだ練習を重ねる時間がある。弱点に配分するか、次の開催へ回すか。"),
         choices:scene.choices.map(choice=>choice.key==="pose"?preparation:choice)};
     }
+    const booked = pendingEdition(r);
+    if (booked) {
+      scene = {...scene, choices: scene.choices.map(choice => {
+        if (choice.key === "build") return {...choice,
+          name: booked.name + "には予定どおり出場し、練習を続ける",
+          reply: booked.name + "の出場予定を維持し、新たな申込はせず練習を続けた。"};
+        if (choice.key === "enter") return {...choice,
+          name: "申込済みの大会に向け、規定ポーズを準備する",
+          reply: booked.name + "の出場に向けて規定ポーズを準備した。"};
+        return choice;
+      })};
+    }
     if(event==="restart")scene={...scene,text:"国内編で積んだ成績から、次に目指せるのは"+goal.name+"。今季の生活に合わせて準備を始めたい。"};
     if(event==="reunion"&&source?.fact?.personName){
       const rival=r.rivals.find(x=>x.name===source.fact?.personName);
       if(rival)scene={...scene,text:rival.name+"から練習の誘いが届いた。テーマは相手が得意な「"+rival.style+"」。現地で試すか、動画を交換するか。",choices:scene.choices.map(c=>c.key==="trainTogether"?{...c,name:rival.name+"と"+rival.style+"を練習",changes:{...c.changes,priority:rival.style.includes("脚")?"legs":rival.style.includes("背")?"back":"balanced",posing:rival.style.includes("ポー")?45:20},reply:rival.name+"と時間を合わせ、「"+rival.style+"」の準備を一緒に試した。"}:c)};
     }
-    if(event==="work")scene={...scene,title:"大会に向けた勤務希望",text:goal.name+"まで"+weeks+"週。次の勤務表に合わせ、練習時間を取るか遠征費を積み立てるか考えたい。"};
+    if(event==="work"){
+      const covered=pendingEdition(r)?.key===goal.key || r.career.athlete.life.money>=goal.fee+goal.travel;
+      scene={...scene,title:"大会に向けた勤務希望",text:goal.name+"まで"+weeks+"週。"+(covered?"参加・遠征費は確保できた。勤務を減らすと練習できる日が増えるか、今の収入と比べよう。":"次の勤務表に合わせ、練習時間と遠征費の配分を考えよう。"),
+        choices:scene.choices.map(c=>covered && c.key==="income"?option("weekendShift","勤務収入を保ち、土日に練習する","大会費用を確保し、練習を週末に移した。",{workRatio:records.at(-1)?.strategy.workRatio??1,weekdays:[5,6]}):c)};
+    }
     if(n>=36 && n<=39)scene={...scene,title:["最終シーズンの身体測定","仕上げを続ける場所","最後に見せたいポーズ","本番前の休息"][n-36],text:(n===36?bio.wish+" ":n===37?track+"で積んだ練習がある。":n===38?"鏡の前で立ち姿を確かめた。":"今の疲労は"+Math.round(r.career.athlete.systemicFatigue*100)+"%。")+goal.name+"を見据え、残りの期間をどう使おう。"};
     if(event==="showReply"&&source?.show?.edition)scene={...scene,title:source.show.rank<=3?"入賞を次の準備へつなぐ":"審査の差を受けとめる",text:source.show.rank+"位で舞台を降りた。次のシーズンに向けて、同じ列に並んだ選手に準備の工夫を聞く時間がある。"};
   }
@@ -599,6 +617,48 @@ export function turningPoint(
   }
   if(r.season && n<35 && event==="work" && !records.some(x=>x.fact?.action==="applyPost") && /学生|学校|卒業|就職/.test([bio.origin,bio.past,r.career.athlete.profileTitle].join(""))){
     scene={...scene,choices:[...scene.choices,option("applyPost","勤務時間を調整し、就職研修へ応募する","研修課題を仕上げて提出した。返事を待ちながら練習を続ける。",{workRatio:.8,minutes:30},{visit:4,follow:next("placement",2)})]};
+  }
+  if (r.season && records.length) {
+    scene = {...scene, choices:[...scene.choices]};
+    const previous = records.at(-1)!;
+    const previousPlan = previous.strategy;
+    const weak = strength.at(-1)!;
+    const route = careerRoute(r);
+    if (n === 21 && route.next) {
+      const meet = route.next;
+      const overseas = meet.tier === "world";
+      scene = {...scene, title:"国内編の記録から次の目標を決める",
+        text:(route.best ? route.best.edition.name+" "+route.best.rank+"位。":"国内編を終えた。")+meet.year+"年の"+meet.name+"が次に狙える舞台です。",
+        choices:[
+          option("campaign",meet.name+"に向けて勤務を調整する",meet.name+"を目標に勤務を減らし、練習枠を確保した。",{workRatio:.8,minutes:55,posing:30}),
+          option("reserve",overseas?"海外遠征費を確保し、週末に練習する":"国内資格の再挑戦へ、週末に練習する","週末に練習を移し、出場費を積み立てた。",{workRatio:1,weekdays:[5,6],minutes:45}),
+          {...focus,name:"国内編で伸びにくかった"+LABELS[weak]+"を作り直す"}
+        ]};
+    }
+    if (scene.choices.some(c=>c.key==="own")) {
+      const online=records.find(x=>x.fact?.action==="remote");
+      scene={...scene,choices:scene.choices.map(c=>c.key!=="own"?c:{
+        ...c,name:"前回の練習方針を続ける",
+        changes:{minutes:previousPlan.minutes,priority:previousPlan.priority,targetPart:previousPlan.targetPart,
+          posing:previousPlan.posing,coach:previousPlan.coach,weekdays:previousPlan.weekdays},
+        routine:previousPlan.routine??c.routine,
+        reply:"前期の筋トレ"+previous.stats.trainingDays+"日を踏まえて同じ配分を続けた。"
+      })};
+      if (online && n>online.number+1 && !records.some(x=>x.fact?.action==="videoReview") && scene.choices.length<5)
+        scene.choices.push(option("videoReview","桐谷の動画講評を受けて"+LABELS[weak]+"の種目を見直す",
+          "桐谷から以前送った動画の返事が届き、"+LABELS[weak]+"の反復を優先した。",
+          {minutes:50,priority:partPriority[weak],targetPart:weak,coach:true}));
+    }
+    if (r.nextLesson?.decision===n && scene.choices.length<6) {
+      const axis=r.nextLesson.axis;
+      const adjustments:Record<typeof axis,Partial<Strategy>>={
+        posing:{posing:45,minutes:30}, mass:{goal:"build",minutes:60,posing:15},
+        balance:{priority:partPriority[weak],targetPart:weak,minutes:55},
+        readiness:{sleep:8.5,effort:"light",workRatio:.85},condition:{goal:"balance",foodStyle:"budget",budget:1600}
+      };
+      scene.choices.push(option("judgingLesson","前回の講評「"+LOCAL_AXES[axis].name+"」に取り組む",
+        "大会で指摘された"+LOCAL_AXES[axis].name+"に合わせて生活と練習の配分を変えた。",adjustments[axis]));
+    }
   }
   const due =
     selected.source?.fact?.next?.event === event ? source!.number : null;
@@ -621,7 +681,6 @@ export function turningPoint(
 export function turningStrategies(
   r: ChallengeRun,
   base: Strategy,
-  weak: Strategy["priority"],
   best: StageTier,
   name: string,
 ) {
@@ -637,7 +696,10 @@ export function turningStrategies(
       foodStyle: prev?.foodStyle ?? base.foodStyle,
       equipment: r.career.progress!.equipment,
       coach: prev?.coach ?? false,
-      priority: c.key === "target" ? weak : (prev?.priority ?? base.priority),
+      priority: prev?.priority ?? base.priority,
+      targetPart: c.changes?.priority && c.changes.priority!==prev?.priority?undefined:prev?.targetPart,
+      ...(prev?.manual ? { manual: prev.manual, manualTrainingDays:prev.manualTrainingDays, autoTraining: prev.autoTraining, autoFood: prev.autoFood } : {}),
+      ...(prev?.weekdays && !c.routine ? { weekdays: prev.weekdays } : {}),
       ...c.changes,
       ...(r.season&&prev&&tier?{coach:prev.coach}:{}),
       id: "turn/" + scene.event + "/" + c.key,

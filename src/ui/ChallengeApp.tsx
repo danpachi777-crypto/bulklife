@@ -40,6 +40,7 @@ import {
   resolvedGoal,
 } from "../core/coach";
 import { nutritionPlan } from "../core/nutrition";
+import {partPriority} from "../core/priorities";
 import { sessionMinutes, exerciseById } from "../core/exercises";
 import { formatDelta } from "../core/planning";
 import {
@@ -426,7 +427,14 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
   };
   const last=run.records.at(-1);
   const unrevealed=last?.show?.edition && !run.season?.announced.includes(last.show.edition) && run.status==="result";
-  const save=(v:ChallengeRun)=>void guarded(async()=>{await commit(v);});
+  const save=(v:ChallengeRun)=>void guarded(async()=>{
+    await commit(v);
+    if (plan && v.status === "planning" && plan.id.startsWith("turn/")) {
+      const current = strategyCandidates(v).find(option => option.id === plan.id);
+      setPlan(current ? {...plan, name: current.name, reason: current.reason} : null);
+      setHighFee(false);
+    }
+  });
   const goalMeet=run.season?targetEdition(run):undefined;
   const inGym=tab==="decision" && ["planning","running"].includes(run.status);
   function openTool(name:string){
@@ -596,6 +604,7 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
             />
           ) : run.status === "result" ? (
             <ChallengePeriod
+              run={run} onLesson={axis=>save({...run,nextLesson:{decision:run.records.length+1,axis}})}
               record={run.records.at(-1)!}
               career={c}
               onNext={() =>
@@ -629,6 +638,11 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
 
                     <small>今回の期間 · {periodDays(run)}日</small>
                   </div>
+                  {last && <div className="previous-receipt">前回「{last.strategy.name}」 · {last.strategy.targetPart?LABELS[last.strategy.targetPart]:PRIORITIES[last.strategy.priority]} · 筋トレ{last.stats.trainingDays}回 · {last.strategy.targetPart?LABELS[last.strategy.targetPart]+" "+formatDelta(last.stats.muscle[last.strategy.targetPart],3,"kg"):"筋質量 "+formatDelta(muscleMass(last.after)-muscleMass(last.before),2,"kg")}
+                    {!last.show && " · 大会出場なし"}{last.stats.missedTimeDays? " · 時間不足 "+last.stats.missedTimeDays+"日":""}
+                    {last.stats.shortDays>0 && <><span> · 食事不足{last.stats.shortDays}日{last.stats.foodDays && "（エネルギー"+last.stats.foodDays.energy+"日・たんぱく質"+last.stats.foodDays.protein+"日・実行量"+last.stats.foodDays.execution+"日）"}</span>
+                    <button onClick={()=>document.querySelector(plan?".plan-forecast":"#challenge-options")?.scrollIntoView({block:"center"})}>{plan?"選択中の方針で食事を比較":"方針を選んで食事を比較"}</button></>}
+                    </div>}
                   <div className="challenge-strategies" id="challenge-options">
                     {candidates.map((p) => {
                       const v = inspectStrategy(run, p);
@@ -643,9 +657,14 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
                       );
                     })}
                   </div>
+                  {plan && evaluation && <section className="decision-receipt"><b>今回は{evaluation.days}日進む</b> · 試算は最初の{Math.min(7,evaluation.days)}日 · 期間収支見込み {money(evaluation.net)}。
+                    {goalMeet && <> {goalMeet.name}の参加・遠征費 {money(goalMeet.fee+goalMeet.travel)}（{run.season?.entries.some(e=>e.key===goalMeet.key&&e.state==="entered")?"支払済み、現在の残高 "+money(c.athlete.life.money):"支払後の残高 "+money(c.athlete.life.money-goalMeet.fee-goalMeet.travel)}）。</>}
+                    {plan.targetPart && (()=>{const part=plan.targetPart;const exercises=evaluation.career.plan.days.flatMap(d=>(d.exercises??[]).map(x=>exerciseById(x.exerciseId))).filter(e=>e && e.direct[part]>0);const others=PARTS.filter(k=>k!==part && exercises.some(e=>e && (e.direct[k]>.1 || e.indirect[k]>.1)));return <>狙う部位：{LABELS[part]}。{others.length>0 && "同じ種目で使う部位："+others.map(k=>LABELS[k]).join("・")+"。"}</>})()}
+                    {goalMeet && goalMeet.date<c.athlete.day+evaluation.days && <span>期間内の開催日 {challengeDate(goalMeet.date)}。</span>}
+                    </section>}
                   <div className="play-shortcuts">{["食事","学業","財政"].map((s,i)=><button key={s} onClick={()=>openTool(s)}><Icon name={s}/>{["食事プラン","生活時間","所持金確認"][i]}</button>)}</div>
-                  <Forecast run={run} plan={plan} valid={!!evaluation&&!evaluation.errors.length}/>
-                  {plan&&evaluation&&<details><summary>選んだ方針の詳細</summary><p>目的 {GOALS[plan.goal]} · 睡眠{plan.sleep}時間 · 食費上限{money(plan.budget)}/日。{plan.coach?"継続指導あり。":"自主練習。"} {plan.tradeoff} 週間の練習予定 {Math.round(evaluation.minutes)}分。{plan.autoRecovery?"疲労時は自動で休養を調整。":"休養は手動で調整。"} 期間収支の見込み {money(evaluation.net)}。</p><button onClick={()=>setEdit("basic")}>生活・練習を調整する</button>{evaluation.food.insufficient&&<button onClick={()=>choose({...plan,foodStyle:"budget",budget:Math.max(1500,plan.budget)})}>自炊中心・日額1,500円以上で再計算</button>}</details>}
+                  <Forecast editFood={()=>setEdit("food")} run={run} plan={plan} choose={choose} valid={!!evaluation&&!evaluation.errors.length}/>
+                  {plan&&evaluation&&<details><summary>選んだ方針の詳細</summary><p>目的 {GOALS[plan.goal]} · 睡眠{plan.sleep}時間 · 食費上限{money(plan.budget)}/日。{plan.coach?"継続指導あり。":"自主練習。"} {plan.tradeoff} {plan.autoRecovery?"疲労時は自動で休養を調整。":"休養は手動で調整。"} 期間収支の見込み {money(evaluation.net)}。</p><button onClick={()=>setEdit("basic")}>生活・練習を調整する</button><button onClick={()=>setEdit("training")}>曜日・種目を自分で組み直す</button>{evaluation.food.insufficient&&<button onClick={()=>choose({...plan,foodStyle:"budget",budget:Math.max(1500,plan.budget)})}>自炊中心・日額1,500円以上で再計算</button>}</details>}
                   {last&&<aside className="last-decision"><h3>前の期間</h3><p>{last.response}</p><p>筋質量 {formatDelta(muscleMass(last.after)-muscleMass(last.before),2,"kg")} · 資金 {formatDelta(last.afterMoney-last.beforeMoney,0,"円")}</p><button onClick={()=>setSelectedRecord(last)}>身体と収支の記録</button></aside>}
                   {plan&&evaluation?.errors.map(msg=><p role="alert" key={msg}>{msg}</p>)}
 
@@ -704,7 +723,7 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
           onClose={() => setSelectedRecord(null)}
         >
           <ChallengePeriod
-            record={selectedRecord}
+            run={run} record={selectedRecord}
             career={c}
             onNext={() => setSelectedRecord(null)}
             onBody={() => {
@@ -750,19 +769,21 @@ function StrategyEditor({
     n = nutritionPlan(c),
     g = guideFor(c);
   const change = <K extends keyof Strategy>(key: K, value: Strategy[K]) =>
-    setPlan({ ...p, [key]: value });
+    setPlan({ ...p, ...(key==="priority"?{targetPart:undefined}:{}), [key]: value });
   if (editing === "training")
     return (
       <>
         <p>
-          保存前の下書きです。ここで変更した週間練習は手動になり、日々の種目を自動で置き換えません。合意した回復調整は適用します。
+          保存前の下書きです。編集した曜日の種目・重量は次期にも引き継ぎます。他の曜日は自動調整を続けます。疲労時の休養は設定に従います。
         </p>
         <TrainingScreen
           career={c}
           busy={false}
           onChange={(value) => {
             const m = typeof value === "function" ? value() : value;
-            setPlan({ ...p, manual: m, autoTraining: false });
+            const changed = m.plan.days.flatMap((day,i)=>JSON.stringify(day)!==JSON.stringify(c.plan.days[i])?[i]:[]);
+            const manualTrainingDays = [...new Set([...(p.manualTrainingDays ?? (p.autoTraining?[]:[0,1,2,3,4,5,6])),...changed])];
+            setPlan({ ...p, manual: m, manualTrainingDays, autoTraining: false });
           }}
         />
         <button onClick={() => setEdit(null)}>変更内容を確認へ</button>
@@ -826,6 +847,15 @@ function StrategyEditor({
                   {label}
                 </option>
               ))}
+            </select>
+          </label>
+          <label>直接鍛えたい部位
+            <select value={p.targetPart??""} onChange={e=>{
+              const part=e.target.value as Part|"";
+              setPlan({...p,targetPart:part||undefined,priority:part?partPriority[part]:p.priority});
+            }}>
+              <option value="">重点部位の中で配分する</option>
+              {PARTS.map(part=><option key={part} value={part}>{LABELS[part]}</option>)}
             </select>
           </label>
           <label>
@@ -904,7 +934,7 @@ function StrategyEditor({
               value={p.workRatio}
               onChange={(e) => change("workRatio", +e.target.value)}
             >
-              {[0.6, 0.8, 1, 1.1, 1.2].map((r) => (
+              {[...new Set([0.6, 0.8, 1, 1.1, 1.2,p.workRatio])].sort((a,b)=>a-b).map((r) => (
                 <option key={r} value={r}>
                   基準の{Math.round(r * 100)}%／月収
                   {money(run.career.progress!.employmentBase.income * r)}
@@ -1053,7 +1083,7 @@ function StrategyEditor({
             onClick={() =>
               setPlan({
                 ...p,
-                manual: undefined,
+                manual: undefined, manualTrainingDays:undefined,
                 autoTraining: true,
                 autoFood: true,
               })

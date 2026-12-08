@@ -249,6 +249,7 @@ export function ClubHome({
               {panel === "大会モード" && (
                 <p>キャリアを始めると、開催日程と出場資格を確認できます。</p>
               )}
+              <p>日本編は20回で一区切り。同じ選手で世界編に続けられます。世界挑戦は国内20回＋その後の20回です。</p>
               <button onClick={() => begin("japan")}>日本挑戦 · 20回</button>
               <button onClick={() => begin("world")}>世界挑戦 · 40回</button>
             </div>

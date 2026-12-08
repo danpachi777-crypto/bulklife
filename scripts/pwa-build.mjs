@@ -1,4 +1,4 @@
-import fs from "node:fs";
+﻿import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
@@ -16,11 +16,13 @@ export function pwaBuild() {
           if (fs.statSync(file).isDirectory()) walk(file);
           else {
             const url = "/" + path.relative(root, file).replaceAll("\\", "/");
+            if (/^\/assets\/athlete-v8-(standard|broad|tall)\.glb$/.test(url)) continue;
             // The preserved authoring/reference v2 file is not a runtime URL.
             if (["/assets/athlete-v2.glb", "/assets/athlete-v3.glb", "/assets/athlete-v4.glb", "/assets/athlete-v5.glb", "/assets/athlete-v6.glb", "/assets/athlete-v7.glb", "/assets/gym-v4.glb"].includes(url)) continue;
             if (
               /\.(js|css|html|glb|webmanifest)$/.test(url) ||
-              url === "/assets/gym-loading.jpg" || /^\/assets\/(?:home|action)-[012]\.webp$/.test(url) ||
+              /^\/assets\/(?:home|action)-[012]\.webp$/.test(url) ||
+              /^\/assets\/entrance-velvet\.webp$/.test(url) ||
               url.startsWith("/icons/")
             )
               files.push(url);

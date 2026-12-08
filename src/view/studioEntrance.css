@@ -1,0 +1,128 @@
+.studio-entrance {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+}
+.studio-entrance[data-ready="true"] {
+  visibility: hidden;
+  transition: visibility 0s .64s;
+}
+
+/* Before WebGL paints, only the unlit room colour is visible. Once it paints,
+   dim the actual scene, so its mirror lines and floor never change position. */
+.entrance-key-light, .entrance-room-frame { position: absolute; inset: 0; }
+.entrance-key-light {
+  background: #111915;
+  transition: opacity .36s ease-out;
+}
+.entrance-gym[data-room="true"] .entrance-key-light,
+.entrance-gym[data-ready="true"] .entrance-key-light { opacity: 0; }
+.entrance-room-frame {
+  opacity: 0;
+}
+.entrance-room-frame[data-captured="true"] { opacity: 1; }
+.entrance-gym[data-ready="true"] .entrance-room-frame[data-captured="true"] {
+  animation: gym-subject-in .12s ease-out both;
+}
+.entrance-gym[data-ready="true"]:has([data-captured="true"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  animation: gym-focus-in .38s ease-out both;
+}
+@keyframes gym-subject-in { from { opacity: 1; } to { opacity: 0; } }
+@keyframes gym-focus-in { from { backdrop-filter: blur(5px); } to { backdrop-filter: none; } }
+
+.entrance-stage i {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 35%, #19040a0a, #18030b83),
+    #30101a url("/assets/entrance-velvet.webp") center / cover no-repeat;
+  filter: brightness(.78) saturate(1.35);
+
+}
+/* Keep the rendered centre seam aligned, then bunch each wing towards its rail. */
+.curtain-left { clip-path: inset(0 50% 0 0); transform-origin: left top; }
+.curtain-right { clip-path: inset(0 0 0 50%); transform-origin: right top; }
+.curtain-left { --crack: -.7%; --exit: -19%; }
+.curtain-right { --crack: .7%; --exit: 19%; }
+.entrance-stage[data-ready="true"] i { animation: stage-part .64s ease-in-out both; }
+@keyframes stage-part {
+  0% { transform: none; }
+  28% { transform: translateX(var(--crack)) scaleX(.985); }
+  100% { transform: translateX(var(--exit)) scaleX(.36); }
+}
+.entrance-program {
+  position: absolute;
+  inset: 0 8%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  transition: opacity .25s ease-in .13s;
+}
+.entrance-program > div { position: relative; }
+.entrance-billing {
+  color: #fff0d0;
+  font: 600 clamp(.85rem, 2vw, 1.8rem)/1.4 Georgia, "Yu Mincho", serif;
+  letter-spacing: .12em;
+  text-align: center;
+  text-shadow: 0 2px 6px #190a10, 0 0 24px #1b060d;
+}
+.entrance-stage[data-ready="true"] .entrance-program { opacity: 0; }
+.entrance-cue {
+  position: absolute;
+  z-index: 1;
+  line-height: 1.45;
+}
+.entrance-gym .entrance-cue {
+  left: clamp(.5rem, 3%, 1.2rem);
+  bottom: clamp(.6rem, 6%, 1.6rem);
+  transition: opacity .12s ease-out;
+}
+.entrance-gym[data-ready="true"] .entrance-cue { opacity: 0; }
+.entrance-program .entrance-cue {
+  top: calc(100% + .4em);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.entrance-caption {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  color: #f0f3e9;
+  font: 500 clamp(.7rem, 1.5vw, .85rem)/1.45 system-ui, sans-serif;
+  letter-spacing: .065em;
+  text-shadow: 0 1px 4px #10120f;
+  animation: entrance-caption-in .12s ease-out both;
+}
+@keyframes entrance-caption-in { from { opacity: 0; } to { opacity: 1; } }
+.entrance-gym .entrance-caption {
+  padding: .25em .65em;
+  border-left: 2px solid #c6d7ad;
+  background: linear-gradient(90deg, #101711dc, #1017119e);
+}
+.entrance-program .entrance-caption { color: #fff1d7; }
+@media (max-width: 800px) {
+  .career-portrait .entrance-gym .entrance-cue { bottom: 3.1rem; }
+}
+.entrance-dots { display: inline-flex; gap: 3px; margin-left: .3em; }
+.entrance-dots b {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: entrance-dot 1.8s ease-in-out infinite;
+}
+.entrance-dots b:nth-child(2) { animation-delay: .15s; }
+.entrance-dots b:nth-child(3) { animation-delay: .3s; }
+@keyframes entrance-dot { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .entrance-key-light, .studio-entrance[data-ready="true"], .entrance-stage[data-ready="true"] i,
+  .entrance-gym[data-ready="true"] .entrance-room-frame[data-captured="true"],
+  .entrance-gym[data-ready="true"]:has([data-captured="true"])::after,
+  .entrance-program, .entrance-caption, .entrance-gym .entrance-cue, .entrance-dots b { transition: none; animation: none; }
+}

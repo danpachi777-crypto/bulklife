@@ -74,15 +74,18 @@ export function DecisionMetrics({ run }: { run: ChallengeRun }) {
     </>
   );
 }
-type Estimate = { days: number; values: number[] };
+type Estimate = { days:number; period:number; training:number; minutes:number; short:number; missed:number;
+  food:number; prep:number; reasons?:{energy:number;protein:number;execution:number}; options:import("./strategyForecast.worker").ForecastOption[]; values:number[] };
 export function Forecast({
   run,
   plan,
-  valid,
+  valid, choose, editFood,
 }: {
   run: ChallengeRun;
   plan: Strategy | null;
   valid: boolean;
+  editFood:()=>void;
+  choose:(plan:Strategy)=>void;
 }) {
   const [result, setResult] = useState<{
     plan: Strategy;
@@ -111,6 +114,13 @@ export function Forecast({
           : "選択後の見込み"}
       </h3>
       {estimate ? (
+        <><p>今回の{estimate.period}日間のうち、最初の{estimate.days}日で筋トレ{estimate.training}回・{estimate.minutes}分。
+          {estimate.training===0 && (estimate.missed?"勤務・通勤・睡眠などで予定曜日に時間が取れません。":"休養や現在の予定により筋トレ実施は0回です。")}</p>
+        {estimate.short>0 && <p>現行の食事は1日約{estimate.food}円・準備{estimate.prep}分。最初の{estimate.days}日でエネルギー不足{estimate.reasons?.energy}日、たんぱく質不足{estimate.reasons?.protein}日、予定量に届かない日{estimate.reasons?.execution}日。</p>}
+        {estimate.short>0 && !estimate.options.some(o=>o.patch.autoFood) && <p>自動献立の変更だけで不足日数が減る案はありません。<button onClick={editFood}>食品と量を調整する</button></p>}
+        {estimate.options.map(o=><div key={o.label}><p>{o.label}場合：筋トレ{estimate.training}→{o.days}回（{o.minutes}分）。
+          {o.patch.autoFood? "食費 "+estimate.food+"→"+o.food+"円/日、準備 "+estimate.prep+"→"+o.prep+"分/日、不足 "+estimate.short+"→"+o.short+"日。":"期間冒頭の資金差 "+Math.round(o.income).toLocaleString("ja-JP")+"円。"}
+          </p><button onClick={()=>plan&&choose({...plan,...o.patch})}>{o.label}案を採用</button></div>)}
         <dl>
           {["体重", "体脂肪率", "疲労", "資金", "筋質量"].map((s, i) => {
             const n = estimate.values[i];
@@ -136,7 +146,7 @@ export function Forecast({
               </div>
             );
           })}
-        </dl>
+        </dl></>
       ) : (
         <small>
           {!plan

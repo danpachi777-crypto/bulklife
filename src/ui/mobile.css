@@ -136,11 +136,6 @@ button.primary:hover,
 .studio-preview .body-view {
   height: 100%;
 }
-.studio-preview .model-loading {
-  font-size: 0.75rem;
-  padding: 8px;
-  text-align: center;
-}
 .studio-preview .fallback {
   padding: 12px;
   font-size: 0.75rem;

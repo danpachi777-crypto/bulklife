@@ -5,6 +5,8 @@ import { PARTS, muscleMass, type BodyState } from "../core/model";
 export const PORTRAIT_CASES = [
   { id: "slim", label: "細身", muscle: 0.78, fat: 12 },
   { id: "standard", label: "標準", muscle: 1, fat: 18 },
+  { id: "shoulders", label: "肩だけ", muscle: 1.65, fat: 18, parts: ["frontDelts","sideDelts","rearDelts"] },
+  { id: "chest", label: "胸だけ", muscle: 1.65, fat: 18, parts: ["upperChest","chest"] },
   { id: "intermediate", label: "中間", muscle: 1.22, fat: 20 },
   { id: "muscular-fat", label: "筋量・脂肪多め", muscle: 1.65, fat: 29 },
   { id: "muscular-lean", label: "発達・絞った体型", muscle: 1.65, fat: 8 },

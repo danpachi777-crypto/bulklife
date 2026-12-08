@@ -29,6 +29,9 @@ import {
 } from "three";
 import { GymRoom, ContactShade } from "./GymRoom";
 import { LocalStage } from "./LocalStage";
+import { StudioEntrance } from "./StudioEntrance";
+import { EntranceFrames } from "./EntranceFrames";
+import { mpfbPlacement } from "./mpfbPlacement";
 import { RenderProbe,type RenderSample } from './RenderProbe';
 import { shoulderRaiseAmount, elbowFlexAmounts } from "./poseCorrection";
 import { coveredSkinIndex } from "./clothingCoverage";
@@ -67,6 +70,8 @@ const CLIPS: Record<string, string> = {
   Breathing: "リラックス・呼吸",
   Idle: "待機",
   GymIdle: "自然な待機・呼吸",
+  SeatedPrepare: "ベンチで休む",
+  StandUp: "ベンチから立つ",
   FrontDoubleBiceps: "フロント・ダブルバイセップス",
   FrontLatSpread: "フロント・ラットスプレッド",
   SideChest: "サイドチェスト",
@@ -105,9 +110,10 @@ function Controls({
   capture,
   interactive,
   presentation,
-  framing,
+  framing, comparisonFocus,
   competition,
   raised,
+  seated,
   height,
 }: {
   angle: number;
@@ -115,9 +121,11 @@ function Controls({
   capture: React.MutableRefObject<(() => string) | null>;
   interactive: boolean;
   presentation: string;
+  comparisonFocus?: Part;
   framing: "full" | "face" | "upper";
   competition: boolean;
   raised: boolean;
+  seated: boolean;
   height: number;
 }) {
   const { camera, gl, scene, invalidate, size } = useThree();
@@ -153,9 +161,9 @@ function Controls({
   }, [interactive, controls, gl]);
   useEffect(() => {
     controls.enableDamping = false;
-    const seated = presentation === "title";
+    // The same bench is available in the title and pose inspection views.
     const scale = height / 176.5;
-    const distance =
+    const distance = comparisonFocus ? Math.max(1.3,.95/(size.width/size.height)) :
       framing === "face"
         ? 0.82
         : framing === "upper"
@@ -164,7 +172,7 @@ function Controls({
               competition || raised ? 3.6 : seated ? 2.65 : presentation==="club" ? 3.17 : 2.85,
               (competition ? 1.25 : 1.05) / (size.width / size.height),
             );
-    const target =
+    const target = comparisonFocus ? ({upperChest:1.42,chest:1.33,frontDelts:1.48,sideDelts:1.48,rearDelts:1.48,lats:1.24,upperBack:1.42,erectors:1.08,biceps:1.26,triceps:1.26,forearms:1.08,quads:.65,hamstrings:.65,glutes:.90,calves:.36,abs:1.12})[comparisonFocus] :
       framing === "face"
         ? 1.63
         : framing === "upper"
@@ -191,9 +199,10 @@ function Controls({
     controls,
     camera,
     presentation,
-    framing,
+    framing, comparisonFocus,
     competition,
     raised,
+    seated,
     height,
     size.width,
     size.height,
@@ -261,6 +270,7 @@ function Athlete({
   const root = useMemo(() => {
     const r = clone(gltf.scene);
     r.traverse((o) => {
+      o.userData.athleteRole ??= o.parent?.userData.athleteRole;
       if (o instanceof Mesh) {
         o.userData.athleteOwnsGeometry = true;
         o.geometry = o.geometry.clone();
@@ -272,6 +282,15 @@ function Athlete({
           o.userData.fullSkinIndex = o.geometry.index;
           o.userData.clothedSkinIndex = coveredSkinIndex(o);
           o.userData.shortSkinIndex = coveredSkinIndex(o,'competition');
+        }
+        const scalp = o.geometry.getAttribute("_rootshade");
+        if (scalp) {
+          const base = new Float32Array(scalp.count*3);
+          for (let i=0;i<scalp.count;i++) {
+            const shade = scalp.getX(i);
+            base.set([1-.966*shade,1-.973*shade,1-.976*shade],i*3);
+          }
+          o.userData.baseColors = base;
         }
         const colorAttribute = o.geometry.getAttribute("color");
         if (colorAttribute) {
@@ -288,7 +307,14 @@ function Athlete({
             : [o.material]) {
             // Preserve the authored color factor and fiber texture. A fixed
             // runtime tint previously hid material changes made in Blender.
-            stabilizeHairMaterial(mat);
+            if (o.userData.athleteRole === 'hair' && mat instanceof MeshStandardMaterial) {
+              mat.transparent = true;
+              mat.depthWrite = false;
+              mat.alphaTest = .016;
+              mat.alphaToCoverage = false;
+              mat.forceSinglePass = true;
+              mat.roughness = .94;
+            } else stabilizeHairMaterial(mat);
           }
         }
       }
@@ -297,11 +323,12 @@ function Athlete({
       const canvas=document.createElement('canvas');canvas.width=128;canvas.height=96;const ctx=canvas.getContext('2d')!;ctx.fillStyle='#f0efe2';ctx.fillRect(0,0,128,96);ctx.fillStyle='#173b2c';ctx.font='bold 68px sans-serif';ctx.textAlign='center';ctx.fillText(bib,64,73);
       const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;
       const badge=new Mesh(new PlaneGeometry(.055,.041),new MeshStandardMaterial({map,roughness:.9,side:DoubleSide}));badge.userData.athleteOwnsGeometry=true;badge.name='CompetitorNumber'+bib;
-      r.updateMatrixWorld(true);const pelvis=r.getObjectByName('pelvis');if(pelvis){const rotation=pelvis.getWorldQuaternion(new Quaternion()).invert();badge.position.copy(pelvis.worldToLocal(new Vector3(.11,.94,.125)));badge.quaternion.copy(rotation);pelvis.add(badge);}else r.add(badge);
+      r.updateMatrixWorld(true);const pelvis=r.getObjectByName('pelvis') ?? r.getObjectByName('root');if(pelvis){const rotation=pelvis.getWorldQuaternion(new Quaternion()).invert();badge.position.copy(pelvis.worldToLocal(new Vector3(.11,.94,.125)));badge.quaternion.copy(rotation);pelvis.add(badge);}else r.add(badge);
       r.userData.numberTexture=map;
     }
     return r;
   }, [gltf,competition,bib]);
+  const placeMpfb = useMemo(() => root.getObjectByName("B_Body") ? mpfbPlacement(root) : null, [root]);
   const equipment = useMemo(
     () => [dumbbell.scene.clone(true), dumbbell.scene.clone(true)],
     [dumbbell],
@@ -311,7 +338,8 @@ function Athlete({
     equipment.forEach((prop, i) => {
       const bone =
         root.getObjectByName(bones[i]) ??
-        root.getObjectByName(i === 0 ? "hand.L" : "hand.R");
+        root.getObjectByName(i === 0 ? "hand.L" : "hand.R") ??
+        root.getObjectByName(i === 0 ? "wristL" : "wristR");
       if (bone) {
         bone.add(prop);
         prop.position.set(0, 0.04, 0);
@@ -332,7 +360,7 @@ function Athlete({
       eyes: { mesh: Mesh; origin: Vector3 }[] = [];
     root.traverse((o) => {
       if (o instanceof Mesh) {
-        if (o.morphTargetDictionary?.blink !== undefined) blink.push(o);
+        if (o.morphTargetDictionary?.blink !== undefined || o.morphTargetDictionary?.Blink !== undefined) blink.push(o);
         if (o.morphTargetDictionary?.seatedCloth !== undefined) cloth.push(o);
         if (/Iris|Pupil/.test(o.name))
           eyes.push({ mesh: o, origin: o.position.clone() });
@@ -384,9 +412,13 @@ function Athlete({
     [root, mixer],
   );
   useEffect(() => {
-    const values = root.getObjectByName('BL_V2_AthleteBody')?.userData.anatomyV8 ? anatomyMorphValues(body) : morphValues(body),
+    const mpfb = !!root.getObjectByName('B_Body');
+    const fat = fatPercent(body);
+    const values = mpfb ? {...anatomyMorphValues(body), Adipose:clamp((fat-16)/14,0,1), LeanFat:clamp((16-fat)/9,0,1)}
+      : root.getObjectByName('BL_V2_AthleteBody')?.userData.anatomyV8 ? anatomyMorphValues(body) : morphValues(body),
       v = new Vector3();
     root.traverse((o) => {
+      if (o.userData.athleteRole === 'tank' || o.userData.athleteRole === 'footwear') o.visible = wear;
       // A multi-material garment has a parent group as well as skinned primitives.
       if(['BL_V3_TrainingTank','BL_V3_Trainers','BL_V4_TrainingTank','BL_V4_TrainingShorts'].includes(o.name))o.visible=wear;
       if(o.name==="BL_V4_Hair" && bib==="02"){
@@ -417,7 +449,7 @@ function Athlete({
         root.getObjectByName("BL_V4_TrainingShorts")
       )
         o.visible = !wear;
-      if (!["BL_AthleteBody", "BL_V2_AthleteBody"].includes(o.name)) return;
+      if (o.userData.athleteRole !== 'body' && !["BL_AthleteBody", "BL_V2_AthleteBody"].includes(o.name)) return;
       if (o.userData.fullSkinIndex)
         o.geometry.setIndex(
           wear ? o.userData.clothedSkinIndex : o.userData.shortSkinIndex ?? o.userData.fullSkinIndex,
@@ -427,7 +459,7 @@ function Athlete({
         color = new Color();
       for (let i = 0; i < positions.count; i++) {
         v.fromBufferAttribute(positions, i);
-        const bind=o.userData.anatomyV8?canonicalAnatomyPoint(v,body.height):v;
+        const bind=mpfb?v.multiplyScalar(176.5/185):o.userData.anatomyV8?canonicalAnatomyPoint(v,body.height):v;
         const region = selectedRegion(bind, model);
         const baseColors = o.userData.baseColors as Float32Array | undefined;
         color.setRGB(1, 1, 1);
@@ -483,7 +515,12 @@ function Athlete({
     // Calibrated from the exported skinned soles, in metres. Footwear adds
     // sole thickness; aligning it separately avoids burying the shoe in the floor.
     root.position.y = model === "athlete-v2" ? portraitFloorLift(body.height,wear) * body.height / 176.5 : 0;
-    onReady();
+    if (mpfb) {
+      const scale = body.height / 185;
+      const width = body.height >= 182 ? .955 : body.height <= 170 ? 1.075 : 1;
+      root.scale.set(scale*body.shoulder*width,scale,scale*width);
+      root.position.y = 0;
+    }
   }, [
     body,
     baseline,
@@ -492,7 +529,6 @@ function Athlete({
     mode,
     root,
     hair,
-    onReady,
     model,
     wear,
     presentation,
@@ -513,7 +549,16 @@ function Athlete({
       }
     });
   },[mode,root]);
+  const pendingReady = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    pendingReady.current = onReady;
+    invalidate();
+  }, [root, onReady, invalidate]);
   useFrame((_, delta) => {
+    if (pendingReady.current) {
+      pendingReady.current();
+      pendingReady.current = null;
+    }
     if (playing) expressionTime.current += Math.min(delta, 0.05);
     const time = expressionTime.current;
     let cycle = time % 27.9,
@@ -527,7 +572,7 @@ function Athlete({
       cycle -= interval;
     }
     for (const m of faceParts.blink)
-      m.morphTargetInfluences![m.morphTargetDictionary!.blink] = playing
+      m.morphTargetInfluences![m.morphTargetDictionary!.blink ?? m.morphTargetDictionary!.Blink] = playing
         ? blink
         : 0;
     for (const { mesh, origin } of faceParts.eyes) {
@@ -558,6 +603,11 @@ function Athlete({
         ((presentation === "title" ? -0.48 : 0) - root.position.z) *
         Math.min(1, delta * 4);
     } else root.position.z = presentation === "title" ? -0.48 : 0;
+    if (placeMpfb) {
+      placeMpfb(seated, wear);
+      root.position.z = -.48 * (presentation === "title" ? 1 : seated);
+      return;
+    }
     const shoulderMeshes: Mesh[] = [];
     root.traverse((o) => {
       if (
@@ -589,7 +639,7 @@ function Athlete({
       return;
     const mesh = e.object;
     if (
-      ![
+      !['body','shorts'].includes(mesh.userData.athleteRole) && ![
         "BL_AthleteBody",
         "BL_FittedShorts",
         "BL_V2_AthleteBody",
@@ -603,7 +653,7 @@ function Athlete({
         .add(new Vector3().fromBufferAttribute(pos, e.face.b))
         .add(new Vector3().fromBufferAttribute(pos, e.face.c))
         .multiplyScalar(1 / 3);
-    const bind=root.getObjectByName('BL_V2_AthleteBody')?.userData.anatomyV8?canonicalAnatomyPoint(v,body.height):v;
+    const bind=root.getObjectByName('B_Body')?v.multiplyScalar(176.5/185):root.getObjectByName('BL_V2_AthleteBody')?.userData.anatomyV8?canonicalAnatomyPoint(v,body.height):v;
     const part = selectedRegion(bind, model);
     if (part) {
       e.stopPropagation();
@@ -682,6 +732,7 @@ class ViewError extends Component<
   }
 }
 export function BodyView({
+  entranceStart,
   body,
   selected,
   hair = 0,
@@ -694,11 +745,12 @@ export function BodyView({
   preview = false,
   presentation = "inspection",
   comparison = false,
-  comparisonAngle = 0,
+  comparisonAngle = 0, comparisonFocus,
   awards, upgraded, onPortrait, careerFrame,
   focusParts: portraitFocus,
   opponent,
 }: {
+  entranceStart: number;
   body: BodyState;
   selected: Part;
   focusParts?: readonly Part[];
@@ -713,7 +765,7 @@ export function BodyView({
   presentation?: "inspection" | "home" | "title" | "creation" | "club";
   awards?:number;upgraded?:boolean;onPortrait?:(url:string)=>void;
   comparison?: boolean;
-  comparisonAngle?: number;
+  comparisonAngle?: number; comparisonFocus?:Part;
   careerFrame?: "upper" | "full";
   opponent?: BodyState;
 }) {
@@ -759,6 +811,12 @@ export function BodyView({
     };
   }, []);
   const [loadedModel, setLoadedModel] = useState<string | null>(null);
+  const [failedAsset, setFailedAsset] = useState<string | null>(null);
+  const asset = studioAsset(model, body.height);
+  const entranceKey = [asset, stage, presentation].join("|");
+  const [visibleRoom, setVisibleRoom] = useState("");
+  const [visibleAthlete, setVisibleAthlete] = useState("");
+  const roomFrame = useRef<HTMLDivElement>(null);
   const [loadedOpponent,setLoadedOpponent]=useState<BodyState>();
   const opponentReady=useMemo(()=>()=>setLoadedOpponent(opponent),[opponent]);
   const loaded = loadedModel === studioAsset(model,body.height) && (!opponent || loadedOpponent===opponent);
@@ -843,16 +901,13 @@ export function BodyView({
       data-rotation={interactive ? "free" : "locked"}
       data-asset-url={studioAsset(model,body.height)}
     >
+      {mobile && !preview && !immersive && <small className="studio-touch-hint">
+        {interactive ? "指で回転・ピンチで拡大" : onSelectPart ? "タップで部位選択。上下スワイプでページ移動。" : "上下スワイプでページ移動"}
+      </small>}
       <div className="body-view">
-        {!loaded && !stage && (
-          <img className="scene-poster" src="/assets/gym-loading.jpg" alt="" />
-        )}
-        {!loaded && (
-          <div className="model-loading" role="status">
-            3Dモデルを読み込み中…
-          </div>
-        )}
-        <ViewError key={model} onError={() => setLoadedModel(model)}>
+        {failedAsset !== asset && <StudioEntrance key={entranceKey} startedAt={entranceStart} stage={stage} title={title}
+          ready={visibleAthlete === entranceKey} roomVisible={visibleRoom === entranceKey} snapshot={roomFrame} />}
+        <ViewError key={asset} onError={() => setFailedAsset(asset)}>
           <Canvas
             shadows={quality && !preview}
             dpr={quality && !preview ? [1, 1.5] : 1}
@@ -892,7 +947,10 @@ export function BodyView({
               ) : (
                 <GymRoom club={club} light={!quality} awards={awards} upgraded={upgraded}/>
               )}
-              <group position-x={opponent ? -.54 : 0}><ContactShade/><Athlete
+              <EntranceFrames key={entranceKey} assetsReady={loaded}
+                snapshot={(!stage || stage === "gym") && !reduced ? roomFrame : undefined}
+                onRoom={() => setVisibleRoom(entranceKey)} onReveal={() => setVisibleAthlete(entranceKey)}>
+              <Suspense fallback={null}><group position-x={opponent ? -.54 : 0}><ContactShade/><Athlete
                 body={body}
                 baseline={baseline}
                 selected={selected}
@@ -909,8 +967,9 @@ export function BodyView({
                 wear={wear || opening}
                 presentation={presentation}
                 competition={competition}
-              /></group>
+              /></group></Suspense>
               {opponent && <Suspense fallback={null}><group position-x={.54}><ContactShade/><Athlete body={opponent} selected={selected} hair={1} clip={clip} playing={playing && active} mode={mode} onReady={opponentReady} bib="02" model={model} wear={false} presentation={presentation} competition={competition}/></group></Suspense>}
+              </EntranceFrames>
             </Suspense>
             <Controls
               angle={view.angle}
@@ -918,9 +977,10 @@ export function BodyView({
               capture={capture}
               interactive={interactive}
               presentation={presentation}
-              framing={careerFrame ?? framing}
+              framing={careerFrame ?? framing} comparisonFocus={comparisonFocus}
               competition={competition}
               raised={/FrontDoubleBiceps|BackDoubleBiceps|TrainingPress/.test(clip)}
+              seated={presentation === "title" || clip === "SeatedPrepare"}
               height={body.height}
             />
             {debug&&<RenderProbe active={active} onSample={setSample}/>}
@@ -931,15 +991,11 @@ export function BodyView({
             />
           </Canvas>
         </ViewError>
-        {!preview && !immersive && (
+        {!mobile && !preview && !immersive && (
           <div className="scene-label">
             <span>{stage ? "COMPETITION STAGE" : "BODY STUDIO"}</span>
             <small>
-              {mobile
-                ? interactive
-                  ? "指で回転。スクロールする時は操作をロック。"
-                  : "タップで部位選択。上下スワイプでページ移動。"
-                : onSelectPart
+              {onSelectPart
                   ? "ドラッグで回転・クリックで部位選択"
                   : "ドラッグで回転・スクロールで拡大"}
             </small>

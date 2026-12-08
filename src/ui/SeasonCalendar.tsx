@@ -1,14 +1,17 @@
 import {useState} from "react";
-import {advancement,editions,entryProblem,findEdition,pendingEdition,qualifier,registerEdition,targetEdition,type Edition} from "../core/seasonCircuit";
+import {careerRoute,advancement,editions,entryProblem,findEdition,pendingEdition,qualifier,registerEdition,targetEdition,type Edition} from "../core/seasonCircuit";
 import {isoDay} from "../core/calendar";
 import type {ChallengeRun} from "../core/challengeTypes";
 export function SeasonCalendar({run,full=false,save,busy}:{run:ChallengeRun;full?:boolean;save:(r:ChallengeRun)=>void;busy:boolean}){
  const [confirm,setConfirm]=useState("");
  const current=targetEdition(run),pending=pendingEdition(run),today=run.career.athlete.day;
+ const route=careerRoute(run);
  const rows=full?editions(run).filter(e=>e.date>=today).sort((a,b)=>a.date-b.date):[current];
  function target(e:Edition){save({...run,season:{...run.season!,target:e.key}});}
  return <section className="season-calendar" aria-label={full?"年間大会カレンダー":"次の目標大会"}>
  {full&&<h2>年間大会カレンダー</h2>}
+ {route.next && <p><b>公式戦の進路</b>　{route.best?route.best.edition.name+" "+route.best.rank+"位":"公式戦の初出場へ"} → {route.next.year}年 {route.next.name}
+   {route.following && <> → 3位以内で最短{route.next.year+1}年 {route.following.name}</>}。申込 {isoDay(route.next.opens)}〜{isoDay(route.next.deadline)}。</p>}
  {rows.map(e=>{const booked=pending?.key===e.key,reason=entryProblem(run,e),weeks=Math.ceil((e.date-today)/7);
  return <article key={e.key}><small>{full?"架空のBULK男子サーキット":"次の目標大会"} · {{gym:"測定会",region:"県",open:"地方",national:"全国",world:"国際"}[e.tier]} · {e.city}</small>
  <h3>{e.name} <small>あと{weeks}週</small></h3>

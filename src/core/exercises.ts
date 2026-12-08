@@ -220,6 +220,8 @@ export const EXERCISES: Exercise[] = [
     30,
   ),
   make("calf", "カーフレイズ", { calves: 1 }, {}, "free", "legs", 15),
+  make("backExtension", "加重バックエクステンション", { erectors: 1 }, { glutes: 0.35, hamstrings: 0.2 }, "free", "pull", 5),
+  make("weightedCrunch", "加重クランチ", { abs: 1 }, {}, "free", "pull", 5),
   make("crunch", "ケーブルクランチ", { abs: 1 }, {}, "cable", "pull", 15),
 ];
 const recipes: Record<Focus, string[]> = {

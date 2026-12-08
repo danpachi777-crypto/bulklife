@@ -1,3 +1,4 @@
+import { partPriority, PRIORITIES } from "./priorities";
 import {SERIES,availableShow, editions, findEdition, pendingEdition, periodLength, qualifier, registerEdition, targetEdition} from "./seasonCircuit";
 import {validateTurningFact,makeFact,turningEnding,turningPoint,turningStrategies} from "./turningPoints";
 import { currentEpisode, lifeCandidates, originFor, validOrigin } from "./lifeStory";
@@ -27,7 +28,7 @@ import {
 } from "./coach";
 import { changeEmployment, changeEquipment } from "./progress";
 import { nutritionPlan } from "./nutrition";
-import { sessionMinutes } from "./exercises";
+import { exerciseById, sessionMinutes } from "./exercises";
 import { assessFood } from "./planning";
 import { localPerson, scoreLocal } from "./localCompetitions";
 import { validateCareer, validateBody } from "./validation";
@@ -281,16 +282,7 @@ export function strategyCandidates(r: ChallengeRun): Strategy[] {
         : a,
     "chest",
   );
-  const priority =
-    weak.includes("Chest") || weak === "chest"
-      ? "chest"
-      : ["quads", "glutes", "hamstrings", "calves"].includes(weak)
-        ? "legs"
-        : ["lats", "upperBack", "erectors"].includes(weak)
-          ? "back"
-          : ["biceps", "triceps", "forearms"].includes(weak)
-            ? "arms"
-            : "shoulders";
+  const priority = partPriority[weak];
   const specialist: Strategy = {
     ...base,
     id: "specialize",
@@ -336,7 +328,7 @@ export function strategyCandidates(r: ChallengeRun): Strategy[] {
     tradeoff: "筋量を増やす練習量を抑え、指導と大会には費用が必要。",
   };
   if(r.origin && r.storyVersion===2){
-    const options=turningStrategies(r,base,priority,best,r.season?targetEdition(r).name:LEAGUE[best].name);
+    const options=turningStrategies(r,base,best,r.season?targetEdition(r).name:LEAGUE[best].name);
     if(!r.season)return options;
     const end=c.athlete.day+periodDays(r);
     return options.flatMap(p=>{
@@ -357,7 +349,7 @@ export function strategyCandidates(r: ChallengeRun): Strategy[] {
     if(opponent){
       const techniqueGap=opponent.score.posing-(last?.score.posing??0);
       const gapPart=[...PARTS].sort((a,b)=>(opponent.body.muscle[b]/last!.body.muscle[b])-(opponent.body.muscle[a]/last!.body.muscle[a]))[0];
-      const gapPriority=gapPart.includes('Chest')||gapPart==='chest'?'chest':['quads','glutes','hamstrings','calves'].includes(gapPart)?'legs':['lats','upperBack','erectors'].includes(gapPart)?'back':['biceps','triceps','forearms'].includes(gapPart)?'arms':'shoulders';
+      const gapPriority = partPriority[gapPart];
       candidates.push({...base,id:'rematch',name:`${opponent.name}との差を詰める`,aim:techniqueGap>5?'身体を審査へ結び付ける技術を磨く':`${LABELS[gapPart]}を含む身体の厚みを育てる`,priority:gapPriority,minutes:techniqueGap>5?30:60,posing:techniqueGap>5?55:25,coach:true,workRatio:.85,sleep:8.5,reason:`直近の対戦では${opponent.name}が一つ上。総合点差${(opponent.score.total-last!.score.total).toFixed(2)}。ポージングは${techniqueGap>=0?'相手':'自分'}が${Math.abs(techniqueGap).toFixed(1)}ポイント上でした。${LABELS[gapPart]}は部位の筋質量比で最も差がある場所です。勤務を15%減らして配分を変える案で、単一部位の改善や再戦の勝利は保証しません。`,tradeoff:'勤務収入を減らし、指導費を負担します。今回は大会へ出場せず準備へ使います。'});
     }else candidates.push({...base,id:'long-recovery',name:'長いキャリアを続けるために整える',aim:'回復と技術を優先し、次の実施量を考える',effort:'light',minutes:30,sleep:9,posing:35,workRatio:.85,reason:`累計${c.athlete.day}日の育成を経ています。仕事を15%減らし、睡眠と技術へ時間を振り向ける案です。今ある疲労と練習実績を比較できます。`,tradeoff:'筋量を狙う練習の量と勤務収入を抑えます。'});
   }
@@ -380,7 +372,7 @@ export function applyStrategy(c: Career, p: Strategy) {
   next.progress!.cardioMinutes = p.cardio;
   next.plan.sleep = p.sleep;
   const patch = {
-    goal: p.goal,
+    targetPart:p.targetPart, goal: p.goal,
     priority: p.priority,
     minutes: p.minutes,
     budget: p.budget,
@@ -392,13 +384,15 @@ export function applyStrategy(c: Career, p: Strategy) {
       ...(p.autoTraining ? ["training" as const] : []),
       ...(p.autoFood ? ["food" as const] : []),
     ]);
-  if (p.autoTraining) {
-    const day = structuredClone(next.plan.days[next.athlete.day % 7]);
-    next.plan.days = Array.from({ length: 7 }, (_, i) =>
-      practiceDays(p).includes(i)
-        ? structuredClone(day)
-        : { focus: "rest", sets: 1, rir: 3, start: day.start, exercises: [] },
-    );
+  if (p.autoTraining || p.manualTrainingDays) {
+    const first = next.athlete.day;
+    next.plan.days = next.plan.days.map((day, index) => {
+      if (p.manual && p.manualTrainingDays?.includes(index)) return structuredClone(p.manual.plan.days[index]);
+      if (!practiceDays(p).includes(index)) return { ...day, focus: "rest", exercises: [] };
+      const date = first + (index - first % 7 + 7) % 7;
+      const scheduled = { ...next, athlete: { ...next.athlete, day: date } };
+      return proposeCoach(scheduled, patch, false, ["training"]).training;
+    });
   }
   if (next.coachingGuide) {
     next.coachingGuide.goal = p.goal;
@@ -502,6 +496,7 @@ export function confirmStrategy(
   if(input.storyVersion===2 && input.origin && p.id.startsWith("turn/")){
     const offered=strategyCandidates(input).find(x=>x.id===p.id);
     if(!offered)throw Error("この選択肢の期限または前提が変わりました");
+    p = {...p, name: offered.name};
     if((["contest","equipment","coach","visitHours","bookingFee","routine"] as const).some(k=>p[k]!==offered[k])){
       if(input.season)throw Error("この調整では選んだ予定に参加できません。設備・指導を元に戻すか、自主練習の方針を選んでください。");
       p={...p,id:"custom",name:"自分で調整した方針",reason:"変更した練習・生活・出場条件を採用した。",aim:"選んだ条件で育成する",tradeoff:"勤務は基準の"+Math.round(p.workRatio*100)+"%。",visitHours:0,bookingFee:0};
@@ -558,7 +553,7 @@ export function confirmStrategy(
   return r;
 }
 function practiceDays(p:Strategy){
- return p.routine==="joint"?[1,3,5]:p.routine==="weekend"?[1,4,5]:p.routine==="home"?[0,3,6]:[0,2,4];
+ return p.weekdays ?? (p.routine==="joint"?[1,3,5]:p.routine==="weekend"?[1,4,5]:p.routine==="home"?[0,3,6]:[0,2,4]);
 }
 export function prepareStrategyDay(c: Career, p: Strategy, remaining: number) {
   let v: Career = {
@@ -571,12 +566,15 @@ export function prepareStrategyDay(c: Career, p: Strategy, remaining: number) {
     c.athlete.systemicFatigue > 0.64 ||
     PARTS.reduce((s, k) => s + c.athlete.body.fatigue[k], 0) / 16 > 0.43 ||
     c.athlete.day < c.progress!.injuryUntil;
-  if (p.autoTraining) {
+  const weekday = c.athlete.day % 7;
+  if (!p.autoTraining && p.manual && (!p.manualTrainingDays || p.manualTrainingDays.includes(weekday))) {
+    v.plan.days[weekday] = structuredClone(p.manual.plan.days[weekday]);
+  } else if (p.autoTraining || p.manualTrainingDays) {
     if (practiceDays(p).includes(c.athlete.day % 7) && !tired) {
       v = adoptCoach(
         v,
         proposeCoach(v, {
-          goal: p.goal,
+          targetPart:p.targetPart, goal: p.goal,
           priority: p.priority,
           minutes: p.minutes,
           budget: p.budget,
@@ -615,7 +613,22 @@ export function prepareStrategyDay(c: Career, p: Strategy, remaining: number) {
     );
   return v;
 }
-function recordDay(stats: PeriodStats, s: DailySummary, changed: boolean, insufficient=false) {
+function recordDay(stats: PeriodStats, s: DailySummary, changed: boolean, food: ReturnType<typeof assessFood>, p: Strategy, c: Career) {
+  const counts = stats.foodDays ??= {energy:0, protein:0, execution:0};
+  if (food.energyRatio < .9) counts.energy++;
+  if (food.proteinRatio < .9 || (s.traces[0]?.proteinCoverage ?? 1) < .9) counts.protein++;
+  if (s.meal.calories < (s.detail?.planned.calories ?? s.meal.calories) * .9) counts.execution++;
+  if (p.targetPart) {
+    const actual = stats.targetExercises ??= {};
+    for (const e of s.training.exercises ?? []) {
+      if ((exerciseById(e.exerciseId)?.direct[p.targetPart] ?? 0) > 0 && e.sets.length)
+        actual[e.exerciseId] = (actual[e.exerciseId] ?? 0) + e.sets.length;
+    }
+  }
+  if (p.autoTraining && practiceDays(p).includes(c.athlete.day % 7) && !s.training.completedSets) {
+    const proposal = proposeCoach(c, {minutes:p.minutes, priority:p.priority}, false, ["training"]);
+    if (proposal.reason.includes("時間が足りない")) stats.missedTimeDays = (stats.missedTimeDays ?? 0) + 1;
+  }
   if(s.training.exercises?.length){
     const sample={day:s.day,exercises:structuredClone(s.training.exercises)};
     const first=stats.trainingSamples?.[0];
@@ -637,7 +650,7 @@ function recordDay(stats: PeriodStats, s: DailySummary, changed: boolean, insuff
   stats.adjustments += changed ? 1 : 0;
   const energy = s.detail?.planned.calories ?? s.meal.calories;
   stats.shortDays +=
-    insufficient || (s.traces[0]?.proteinCoverage ?? 0) < 0.9 || s.meal.calories < energy * 0.9
+    food.insufficient || (s.traces[0]?.proteinCoverage ?? 0) < 0.9 || s.meal.calories < energy * 0.9
       ? 1
       : 0;
   for (const k of PARTS)
@@ -762,7 +775,7 @@ export function runPeriodBatch(
     r.career = result.career;
     r.career.pendingEvent = null;
     logs.push(result.summary);
-    recordDay(j.record.stats, result.summary, changed, assessFood(c,resolvedGoal(c)).insufficient);
+    recordDay(j.record.stats, result.summary, changed, assessFood(c,resolvedGoal(c)), plan, c);
     for (const rival of r.rivals) {
       // The established rival field has entry qualifications before this run.
       // Once entered, it pays and rests under the same rules as the player.
@@ -771,7 +784,7 @@ export function runPeriodBatch(
         rival.career.athlete.life.money-=LEAGUE[entered].fee+LEAGUE[entered].travel;
       const p: Strategy = {
         ...j.plan,
-        manual: undefined,
+        manual: undefined, manualTrainingDays:undefined, targetPart:undefined, weekdays:undefined,
         contest: entered,
         routine:"regular",visitHours:0,bookingFee:0,
         goal: "ask",
@@ -834,6 +847,10 @@ export function runPeriodBatch(
         friend+"に練習帳を見せた。今期の練習は"+j.record.stats.trainingDays+"日。次はこの記録から相談できる。";
     }
     r.records.push(j.record);
+    if (j.record.fact?.action==="own") {
+      const part=PARTS.reduce((a,b)=>j.record.stats.muscle[b]>j.record.stats.muscle[a]?b:a);
+      j.record.response += " 今期は"+j.record.stats.trainingDays+"日・"+j.record.stats.sets+"セット。"+LABELS[part]+"の変化は"+(j.record.stats.muscle[part]>=0?"+":"")+j.record.stats.muscle[part].toFixed(3)+"kg。";
+    }
     r.job = null;
     r.status = "result";
     if (r.records.length === 20) {
@@ -865,12 +882,16 @@ export function continueWorld(input: ChallengeRun) {
 export function validateStrategy(p:Strategy) {
  const text=(v:unknown,max=1000)=>typeof v==='string'&&v.length<=max;
  const num=(v:unknown,a:number,b:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
- if(!p||!text(p.id,100)||!text(p.name,120)||!text(p.reason)||!text(p.aim)||!text(p.tradeoff)||!['build','cut','balance','ask'].includes(p.goal)||!['balanced','chest','back','shoulders','arms','legs'].includes(p.priority)||!['budget','recommend','quick'].includes(p.foodStyle)||!['light','standard','hard'].includes(p.effort)||!['gym','home'].includes(p.equipment)||!(p.contest===null||TIERS.includes(p.contest))||!num(p.minutes,20,90)||!num(p.budget,300,2500)||!num(p.sleep,6,9)||!num(p.posing,0,60)||!num(p.cardio,0,60)||!num(p.workRatio,.5,1.2)||['coach','autoTraining','autoFood','autoRecovery'].some(k=>typeof p[k as keyof Strategy]!=='boolean'))throw Error('作戦の設定が不正です');
+ if(!p||!text(p.id,100)||!text(p.name,120)||!text(p.reason)||!text(p.aim)||!text(p.tradeoff)||!['build','cut','balance','ask'].includes(p.goal)||!Object.keys(PRIORITIES).includes(p.priority)||!['budget','recommend','quick'].includes(p.foodStyle)||!['light','standard','hard'].includes(p.effort)||!['gym','home'].includes(p.equipment)||!(p.contest===null||TIERS.includes(p.contest))||!num(p.minutes,20,90)||!num(p.budget,300,2500)||!num(p.sleep,6,9)||!num(p.posing,0,60)||!num(p.cardio,0,60)||!num(p.workRatio,.5,1.2)||['coach','autoTraining','autoFood','autoRecovery'].some(k=>typeof p[k as keyof Strategy]!=='boolean'))throw Error('作戦の設定が不正です');
  if(p.routine!==undefined && !["regular","joint","weekend","home"].includes(p.routine) || p.bookingFee!==undefined&&!num(p.bookingFee,0,12000) || p.visitHours!==undefined&&!num(p.visitHours,0,8))throw Error("練習日程・費用が不正です");
+ if(p.targetPart!==undefined && !PARTS.includes(p.targetPart))throw Error("重点部位が不正です");
+ if(p.weekdays!==undefined && (!Array.isArray(p.weekdays)||p.weekdays.length>7||new Set(p.weekdays).size!==p.weekdays.length||p.weekdays.some(d=>!Number.isInteger(d)||d<0||d>6)))throw Error("練習曜日が不正です");
+ if(p.manualTrainingDays && (!p.manual || !Array.isArray(p.manualTrainingDays) || p.manualTrainingDays.some(d=>!Number.isInteger(d)||d<0||d>6)))throw Error("手動の練習曜日が不正です");
  if(p.manual)validateCareer(p.manual);
 }
 export function validateChallenge(x: unknown): asserts x is ChallengeRun {
   const r = x as ChallengeRun;
+  if(r?.nextLesson && (!Number.isInteger(r.nextLesson.decision)||r.nextLesson.decision<2||r.nextLesson.decision>40||!["mass","balance","posing","readiness","condition"].includes(r.nextLesson.axis))) throw Error("大会の課題が不正です");
   if (
     !r ||
     r.format !== "BULK_CHALLENGE" ||
@@ -910,7 +931,9 @@ export function validateChallenge(x: unknown): asserts x is ChallengeRun {
     if(v.fact!==undefined)validateTurningFact(v.fact,v.number);
     if(v.response!==undefined && (typeof v.response!=="string"||v.response.length>1000)) throw Error("人物の記録が不正です");
     validateStrategy(v.strategy);validateBody(v.before);validateBody(v.after);
-    if(!v.stats||Object.entries(v.stats).some(([k,n])=>!['events','muscle','trainingSamples'].includes(k)&&(typeof n!=='number'||!Number.isFinite(n)))||!Array.isArray(v.stats.events)||v.stats.events.some(e=>typeof e!=='string')||!Array.isArray(v.candidates)||v.candidates.length>6||typeof v.issue!=='string'||PARTS.some(p=>!Number.isFinite(v.stats.muscle[p])))throw Error('期間の記録が不正です');
+    if(!v.stats||Object.entries(v.stats).some(([k,n])=>!['events','muscle','trainingSamples','foodDays','targetExercises'].includes(k)&&(typeof n!=='number'||!Number.isFinite(n)))||!Array.isArray(v.stats.events)||v.stats.events.some(e=>typeof e!=='string')||!Array.isArray(v.candidates)||v.candidates.length>6||typeof v.issue!=='string'||PARTS.some(p=>!Number.isFinite(v.stats.muscle[p])))throw Error('期間の記録が不正です');
+    if(v.stats.foodDays && !["energy","protein","execution"].every(k=>Number.isInteger(v.stats.foodDays![k as keyof typeof v.stats.foodDays]) && v.stats.foodDays![k as keyof typeof v.stats.foodDays]>=0 && v.stats.foodDays![k as keyof typeof v.stats.foodDays]<=v.stats.days))throw Error("食事実績が不正です");
+    if(v.stats.targetExercises && Object.entries(v.stats.targetExercises).some(([id,n])=>!exerciseById(id)||!Number.isInteger(n)||n<0||n>v.stats.sets))throw Error("重点種目の記録が不正です");
     if(v.stats.trainingSamples&&(!Array.isArray(v.stats.trainingSamples)||v.stats.trainingSamples.length>2||v.stats.trainingSamples.some(s=>!Number.isInteger(s.day)||s.day<v.from||s.day>=v.to||!Array.isArray(s.exercises)||s.exercises.length>30||s.exercises.some(e=>typeof e.exerciseId!=='string'||!Number.isFinite(e.plannedSets)||typeof e.reason!=='string'||!Array.isArray(e.sets)||e.sets.length>20||e.sets.some(x=>Object.values(x).some(n=>!Number.isFinite(n)))))))throw Error('練習実績の記録が不正です');
     if(v.show){const s=v.show;validateBody(s.body);if(!TIERS.includes(s.tier)||!Array.isArray(s.standings)||s.standings.length!==s.count||s.rank<1||s.rank>s.count||s.standings.some(p=>!p.score||Object.values(p.score).some(n=>!Number.isFinite(n)||n<0||n>100)))throw Error('大会の記録が不正です');}
     if (

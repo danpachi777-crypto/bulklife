@@ -681,6 +681,7 @@ export function ResultDetail({
           selected="chest"
           hair={selected ? 0 : (r.appearance?.hair ?? 0)}
           stage={stageIds[r.series]}
+          title={SERIES_NAMES[r.series]}
           defaultClip={
             r.classRank === 1 ? "ResultCelebrate" : "FrontDoubleBiceps"
           }

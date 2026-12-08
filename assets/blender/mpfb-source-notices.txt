@@ -1,0 +1,18 @@
+BULK LIFE 人体候補の出典
+A: Blender Foundation Human Base Meshes v1.4.1 の Body Male - Realistic、眼球。CC0。
+https://www.blender.org/download/demo-files/
+https://mirror.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip
+B: MPFB2 2.0.18。Blender上の HumanService で新規生成。アドオンのコードはGPL、主要なモデルと書き出された人物は公式のCC0条件に従う。
+https://extensions.blender.org/add-ons/mpfb/
+https://static.makehumancommunity.org/about/license.html
+MakeHuman System Assets: young_asian_male、high-poly眼球、眉、まつ毛、歯。公式素材パックおよび素材付属の表記を参照。Aは別UVに合わせた肌色テクスチャを使用。
+https://static.makehumancommunity.org/assets/assetpacks.html
+ambientCG Fabric029: 織り目の法線・粗さ。CC0。
+https://ambientcg.com/view?id=Fabric029
+https://docs.ambientcg.com/license/
+Rigify basic_human テンプレート: Blender v4.5.3。付属PythonはGPL。テンプレートの著作権表示は配布ソースに含む。
+https://projects.blender.org/blender/blender/src/tag/v4.5.3/scripts/addons_core/rigify/metarigs/basic/basic_human.py
+Three.js: MIT。比較ビューアに含まれる。
+https://github.com/mrdoob/three.js/blob/dev/LICENSE
+既存ゲームの人物は pinned MakeHuman hm08 base.obj 由来。Bと系統が重なるが、この比較の両モデルの入力に既存ゲームのメッシュ・衣服は使っていない。旧モデルの出典調査は backup/provenance.json。
+

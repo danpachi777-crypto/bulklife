@@ -51,3 +51,67 @@ test("quarterly measurements and the world final keep distinct occurrence IDs",a
  assert.equal(qualifier(r,edition(SERIES[7],2034)),"");
  assert.ok(qualifier(r,edition(SERIES[7],2035)));
 });
+
+test("the named weak part belongs to the priority applied, including ties and abs",async()=>{
+ const {PARTS,LABELS}=await import("../src/core/model");
+ const {priorityParts}=await import("../src/core/priorities");
+ let run=adoptCalendar(newChallenge("japan",231,"weak-target"));
+ run=confirmStrategy(run,strategyCandidates(run)[0]);
+ while(run.job)run=runPeriodBatch(run).run;
+ run=nextDecision(run);delete run.records[0].fact!.next;
+ const meet=edition(SERIES[1],2027);run.season!.target=meet.key;run.career.athlete.day=meet.date-84;
+ for(const part of PARTS){
+   const probe=structuredClone(run);probe.career.athlete.body.muscle[part]*=.5;
+   const target=strategyCandidates(probe).find(p=>p.id.endsWith("/target"))!;
+   assert.ok(target.name.startsWith(LABELS[part]));assert.ok(priorityParts[target.priority].includes(part));
+ }
+ run.career.athlete.body.muscle={...run.initial.athlete.body.muscle};
+ const tied=strategyCandidates(run).find(p=>p.id.endsWith("/target"))!;
+ assert.ok(priorityParts[tied.priority].some(part=>tied.name.startsWith(LABELS[part])));
+});
+
+test("preparation keeps the previously registered meet visible through its result",()=>{
+ const meet=edition(SERIES[0],2027);
+ let run=adoptCalendar(newChallenge("japan",231,"booked-prep"));
+ run=registerEdition(run,meet.key);run=confirmStrategy(run,strategyCandidates(run)[0]);
+ while(run.job)run=runPeriodBatch(run).run;
+ run=nextDecision(run);delete run.records[0].fact!.next;
+ const prep=strategyCandidates(run).find(p=>p.id.endsWith("/build"))!;
+ assert.ok(prep.name.includes(meet.name));assert.equal(prep.contest,null);
+ run=confirmStrategy(run,prep);while(run.job)run=runPeriodBatch(run).run;
+ const record=run.records.at(-1)!;assert.equal(record.show?.edition,meet.key);
+ assert.ok(record.response.includes(meet.name));assert.equal(run.season!.entries.length,1);
+});
+
+test("a changed weekday survives recovery and other weekdays still follow the coach",async()=>{
+ const {applyStrategy,prepareStrategyDay}=await import("../src/core/challenge");
+ const {exerciseById}=await import("../src/core/exercises");
+ const r=adoptCalendar(newChallenge("world",231,"weekly-plan"));
+ const p={...strategyCandidates(r)[0],targetPart:"calves" as const,priority:"legs" as const,weekdays:[5,6]};
+ const c=applyStrategy(r.career,p);
+ const direct=c.plan.days[5].exercises?.[0];
+ assert.ok(direct && exerciseById(direct.exerciseId)!.direct.calves>0);
+ const manual=structuredClone(c);
+ manual.plan.days[5].exercises=[];
+ manual.plan.days[5].focus="rest";
+ const edit={...p,manual,autoTraining:false,manualTrainingDays:[5]};
+ const start=applyStrategy(c,edit);
+ start.athlete.day=5;
+ assert.equal(prepareStrategyDay(start,edit,30).plan.days[5].focus,"rest");
+ start.athlete.day=6;
+ assert.ok(prepareStrategyDay(start,edit,29).plan.days[6].exercises?.length);
+});
+
+test("every detailed muscle target selects a direct exercise with gym and home equipment",async()=>{
+ const {applyStrategy}=await import("../src/core/challenge");
+ const {PARTS}=await import("../src/core/model");
+ const {partPriority}=await import("../src/core/priorities");
+ const {exerciseById}=await import("../src/core/exercises");
+ const run=adoptCalendar(newChallenge("world",231,"part-coverage"));
+ const base=strategyCandidates(run)[0];
+ for(const equipment of ["home","gym"] as const)for(const targetPart of PARTS){
+   const plan={...base,priority:partPriority[targetPart],targetPart,equipment,weekdays:[5]};
+   const day=applyStrategy(run.career,plan).plan.days[5];
+   assert.ok(day.exercises?.some(x=>exerciseById(x.exerciseId)!.direct[targetPart]>0),equipment+"/"+targetPart);
+ }
+});

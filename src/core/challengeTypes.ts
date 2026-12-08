@@ -10,6 +10,9 @@ export interface Strategy {
   tradeoff: string;
   goal: CoachGoal;
   priority: CoachPriority;
+  targetPart?: import("./model").Part;
+  manualTrainingDays?: number[];
+  weekdays?: number[];
   minutes: number;
   budget: number;
   foodStyle: FoodStyle;
@@ -75,6 +78,9 @@ export interface PeriodStats {
   restDays: number;
   adjustments: number;
   shortDays: number;
+  foodDays?: { energy: number; protein: number; execution: number };
+  targetExercises?: Record<string, number>;
+  missedTimeDays?: number;
   muscle: PartMap;
   events: string[];
   trainingSamples?: {day:number;exercises:import('./careerTypes').ExerciseActual[]}[];
@@ -145,6 +151,7 @@ export interface ChallengeRun {
   domestic: ChallengeEnding | null;
   world: ChallengeEnding | null;
   tutorialHidden: boolean;
+  nextLesson?: { decision: number; axis: keyof typeof import("./localEvaluation").LOCAL_AXES };
   createdAt: number;
   updatedAt?: number;
   importedFrom?: string;

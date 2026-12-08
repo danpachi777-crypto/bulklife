@@ -63,7 +63,7 @@ export const stage = { coach: false, posing: 45, minutes: 35 } as const;
 export const prep = () =>
   option(
     "build",
-    "今期は出場を見送り、次の準備を組む",
+    "新たな大会申込を見送り、次の準備を組む",
     "申し込みを見送り、練習帳に次の確認日を記した。",
     solo,
     { goal: "次の出場前に身体を作る", follow: next("review", 2) },
@@ -280,7 +280,7 @@ export const scenes: Record<string, Scene> = {
       ),
       option(
         "practice",
-        "今回は舞台を見送り練習の補助を頼む",
+        "会場での付き添いを見送り、練習の補助を頼む",
         "舞台への申し出は保留し、ラックで補助を交代した。",
         together,
         { person: "partner", routine: "joint", promise: "予定を終了" },

@@ -309,7 +309,6 @@
 .body-studio.presentation-creation .body-view {
   height: 100%;
 }
-.opening .model-loading,
 .opening .studio-placeholder {
   color: #dce8d5;
   background: #172b27;
@@ -679,35 +678,9 @@
   grid-column: 1/-1;
 }
 
-.scene-poster {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: 1;
-  pointer-events: none;
-}
-.body-view .model-loading {
-  z-index: 2;
-}
-.opening .studio-placeholder {
-  background: #172b27 url(/assets/gym-loading.jpg) center/cover no-repeat;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  padding: 24px;
-  text-shadow: 0 1px 6px #000;
-}
 .opening-world {
   min-width: 0;
 }
 .opening {
   overflow-x: clip;
-}
-
-.body-view .model-loading {
-  background: linear-gradient(180deg, transparent, #172b2744);
-  color: #f2f6ed;
-  text-shadow: 0 1px 4px #000;
 }

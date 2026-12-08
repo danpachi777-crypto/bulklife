@@ -1092,6 +1092,7 @@ export function LocalCareer({
                       ? "local-rookie"
                       : "local-open"
                 }
+                title={LOCAL_DEFS[active.series].name}
                 defaultClip="FrontDoubleBiceps"
               />
             ) : (

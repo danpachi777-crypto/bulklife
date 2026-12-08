@@ -2,9 +2,11 @@ import {
   Component,
   lazy,
   Suspense,
+  useMemo,
   type ComponentProps,
   type ReactNode,
 } from "react";
+import { StudioEntrance } from "./StudioEntrance";
 const Studio = lazy(() =>
   import("./AthleteStudio").then((m) => ({ default: m.BodyView })),
 );
@@ -27,17 +29,19 @@ class ModuleError extends Component<
     );
   }
 }
-export function BodyView(props: ComponentProps<typeof Studio>) {
+export function BodyView(props: Omit<ComponentProps<typeof Studio>, "entranceStart">) {
+  // Keep the same deadline while the lazy module hands off to the WebGL scene.
+  const entranceStart = useMemo(() => performance.now(), [props.model, props.stage, props.presentation]);
   return (
     <ModuleError>
       <Suspense
         fallback={
-          <div className="studio-placeholder" role="status">
-            3D表示を準備中…
+          <div className={`body-studio presentation-${props.presentation ?? "inspection"}${props.preview ? " studio-preview" : ""}${props.stage ? " studio-competition" : ""}`}>
+            <div className="body-view"><StudioEntrance startedAt={entranceStart} stage={props.stage} title={props.title} /></div>
           </div>
         }
       >
-        <Studio {...props} />
+        <Studio {...props} entranceStart={entranceStart} />
       </Suspense>
     </ModuleError>
   );

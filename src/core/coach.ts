@@ -6,12 +6,11 @@ import {
   clamp,
   type Career,
   type DayPlan,
-  type Part,
   type Focus,
   type DailySummary,
 } from "./model";
 import { FOCUS_LABELS, STIMULUS } from "./content";
-import { exerciseById, exerciseCapacity, sessionMinutes } from "./exercises";
+import { EXERCISES, exerciseById, exerciseCapacity, sessionMinutes } from "./exercises";
 import { nutritionPlan, mealTotals, type MealItem } from "./nutrition";
 import { FOODS } from "./foods";
 import { trainingWindow } from "./simulation";
@@ -20,7 +19,6 @@ import type {
   CoachingGuide,
   CoachSection,
   CoachGoal,
-  CoachPriority,
   FoodStyle,
 } from "./coachTypes";
 import { energyExpenditure, todayTraining } from "./planning";
@@ -30,14 +28,8 @@ export const GOALS: Record<CoachGoal, string> = {
   balance: "今の体型を整えたい",
   ask: "コーチに相談して決めたい",
 };
-export const PRIORITIES: Record<CoachPriority, string> = {
-  balanced: "全身をバランスよく",
-  chest: "胸",
-  back: "背中",
-  shoulders: "肩",
-  arms: "腕",
-  legs: "脚・お尻",
-};
+import { PRIORITIES, priorityParts } from "./priorities";
+export { PRIORITIES, priorityParts };
 export const FOOD_STYLES: Record<FoodStyle, string> = {
   recommend: "コーチのおすすめ",
   budget: "節約して自炊",
@@ -48,14 +40,6 @@ export const EFFORT = {
   standard: "標準",
   hard: "しっかり",
 } as const;
-export const priorityParts: Record<CoachPriority, Part[]> = {
-  balanced: [...PARTS],
-  chest: ["chest", "upperChest"],
-  back: ["lats", "upperBack"],
-  shoulders: ["frontDelts", "sideDelts", "rearDelts"],
-  arms: ["biceps", "triceps", "forearms"],
-  legs: ["quads", "hamstrings", "glutes", "calves"],
-};
 export function guideFor(c: Career): CoachingGuide {
   return (
     c.coachingGuide ?? {
@@ -213,6 +197,7 @@ function training(
       limit,
     };
   const ids = [...recipes[focus]];
+  if (g.priority === "abs") ids.unshift(c.progress?.equipment === "home" ? "weightedCrunch" : "crunch");
   if (g.priority !== "balanced")
     ids.sort((a, b) => {
       const ea = exerciseById(a)!,
@@ -222,6 +207,16 @@ function training(
         0,
       );
     });
+  const part=g.targetPart;
+  if (part) {
+    const targeted=EXERCISES.filter(e=>e.direct[part]>0 && (c.progress?.equipment!=="home" || ["free","bodyweight"].includes(e.equipment)))
+      .sort((a,b)=>b.direct[part]-a.direct[part])[0];
+    if (targeted) {
+      const index=ids.indexOf(targeted.id);
+      if(index>=0) ids.splice(index,1);
+      ids.unshift(targeted.id);
+    }
+  }
   const fatigue = c.athlete.systemicFatigue;
   for (const id of ids) {
     const e = exerciseById(id)!;
