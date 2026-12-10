@@ -51,7 +51,7 @@ const fs = require("node:fs"),
       await page.getByRole("dialog").waitFor();
       await close();
     }
-    for (const mode of [/世界挑戦 · 40回/, /日本挑戦 · 20回/]) {
+    for (const mode of [/世界制覇/, /日本制覇/]) {
       await btn(/新しく始める/).click();
       await btn(mode).click();
       if (mode.source.includes("世界")) await btn("タイトルへ").click();

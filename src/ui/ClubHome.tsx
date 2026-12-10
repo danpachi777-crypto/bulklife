@@ -1,4 +1,5 @@
 import { ClubLogo } from "./ClubLogo";
+import { PressConference } from "./PressConference";
 import { useState, type ReactNode } from "react";
 import { BodyView } from "../view/BodyView";
 import { ModalSheet } from "./ModalSheet";
@@ -242,9 +243,10 @@ export function ClubHome({
         {stats()}
       </details>
       {error && <p role="alert">{error}</p>}
-      {panel && (
+      {panel === "新しく始める" && <PressConference career={c} begin={begin} onClose={() => setPanel("")} />}
+      {panel && panel !== "新しく始める" && (
         <ModalSheet title={panel} onClose={() => setPanel("")}>
-          {["新しく始める", "大会モード"].includes(panel) && (
+          {panel === "大会モード" && (
             <div className="club-dialog">
               {panel === "大会モード" && (
                 <p>キャリアを始めると、開催日程と出場資格を確認できます。</p>

@@ -23,6 +23,7 @@ export function pwaBuild() {
               /\.(js|css|html|glb|webmanifest)$/.test(url) ||
               /^\/assets\/(?:home|action)-[012]\.webp$/.test(url) ||
               /^\/assets\/entrance-velvet\.webp$/.test(url) ||
+              /^\/assets\/press-(?:interview|edition)\.webp$/.test(url) ||
               url.startsWith("/icons/")
             )
               files.push(url);

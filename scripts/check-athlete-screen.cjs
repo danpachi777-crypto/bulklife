@@ -2,7 +2,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
 (async()=>{const b=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]});
 try{const p=await b.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});p.setDefaultTimeout(90000);
 const folder="docs/qa/athlete-screen",btn=name=>p.getByRole("button",{name,exact:true});
-await p.goto(process.env.BULK_PREVIEW||"http://127.0.0.1:4191");await p.getByRole("button",{name:/新しく始める/}).click();await p.getByRole("button",{name:/日本挑戦 · 20回/}).click();await btn("この選手と挑戦を始める").click();
+await p.goto(process.env.BULK_PREVIEW||"http://127.0.0.1:4191");await p.getByRole("button",{name:/新しく始める/}).click();await p.getByRole("button",{name:/日本制覇/}).click();await btn("この選手と挑戦を始める").click();
 const hero=p.locator(".career-portrait"),canvas=hero.locator("canvas");await canvas.waitFor();await hero.locator(".model-loading").waitFor({state:"hidden"});await p.waitForTimeout(800);
 const marker=await canvas.elementHandle(),metrics=[];
 for(const [width,height] of [[390,844],[360,640],[375,667],[430,932],[360,540],[1280,850]]){

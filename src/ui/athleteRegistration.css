@@ -1,0 +1,58 @@
+main.registration {
+  --edge:clamp(20px,4.4vw,84px); --acid:#c6ff00; --muted:#c1c2b8;
+  position:relative; isolation:isolate; margin:0; width:100%; max-width:none; min-height:100svh;
+  padding:max(16px,env(safe-area-inset-top)) var(--edge) max(30px,env(safe-area-inset-bottom));
+  color:#f4f2e9; background:#202222; font:16px/1.55 "Yu Gothic UI",Meiryo,sans-serif;
+}
+.registration-set,.registration::before { position:fixed; inset:0; pointer-events:none; }
+.registration-set { z-index:-2; }
+.registration-set[data-stage=loading] canvas { visibility:hidden; }
+.registration::before { content:""; z-index:-1; background:linear-gradient(90deg,#0a0c0dee,#0a0c0dd9 34%,#0a0c0d8a 54%,transparent 76%),linear-gradient(180deg,#090a0b70,transparent 20%); }
+.registration-header { display:flex; align-items:center; gap:clamp(13px,2vw,30px); min-height:54px; }
+.registration-header .club-wordmark { width:clamp(120px,12.6vw,205px); height:auto; }
+.registration-header>span { border-left:2px solid var(--acid); padding-left:1.25em; font-weight:700; letter-spacing:.15em; }
+.registration button { font:inherit; color:inherit; cursor:pointer; }
+.registration-header button { margin-left:auto; padding:.5em 1em; min-height:44px; background:#11131472; border:1px solid #d3d4bf59; border-radius:3px; font-size:.84rem; }
+.registration-profile { width:min(54%,780px); padding-top:clamp(24px,5.2svh,74px); }
+.registration-route { color:var(--acid); letter-spacing:.12em; font-weight:800; font-size:.88rem; margin:0 0 .55rem; display:flex; align-items:center; gap:.75rem; }
+.registration-route::before { content:""; width:2.3em; border-top:3px solid; }
+.registration h1 { font:700 clamp(32px,3.5vw,62px)/1.35 "Yu Mincho","Hiragino Mincho ProN",serif; letter-spacing:-.045em; color:inherit; margin:0; }
+.registration-origin { display:flex; align-items:center; flex-wrap:wrap; gap:.5em; font-weight:650; color:var(--muted); font-size:.88rem; margin:1rem 0; }
+.registration-origin i { width:1px; height:.9em; background:#aaa9a45e; }
+.registration-profile>blockquote { font:500 clamp(18px,1.44vw,26px)/1.6 "Yu Mincho","Hiragino Mincho ProN",serif; margin:0 0 1em; }
+.registration-stats { margin:0; display:grid; grid-template-columns:.9fr 1fr 1.2fr; padding:14px 0; border-block:1px solid #e5e3cb55; background:linear-gradient(90deg,#292c284f,transparent); }
+.registration-stats div { padding:0 1.1rem; border-left:1px solid #d2cbb644; }
+.registration-stats div:first-child { border:0; padding-left:0; }
+.registration-stats dt { color:var(--muted); font-size:.78rem; font-weight:bold; }
+.registration-stats dd { margin:0; font:700 clamp(23px,2.4vw,42px)/1.35 Arial,sans-serif; letter-spacing:-.045em; font-variant-numeric:tabular-nums; }
+.registration-stats small { font-size:.84rem; color:var(--muted); }
+.registration-story { margin:0 0 1rem; border-bottom:1px solid #d6d3c533; font-size:.88rem; }
+.registration-story summary { padding:12px 0; cursor:pointer; }
+.registration-story[open] { background:#131615d9; padding-inline:12px; }
+.registration-story .origin-card { background:transparent; color:inherit; border:0; padding:0; }
+.registration-story .origin-card blockquote { border-color:var(--acid); }
+.registration-name { display:grid; gap:5px; color:#e9e8e0; font-weight:700; font-size:.9rem; }
+.registration-name input { background:#131716d9; border:1px solid #c3c1ae88; padding:.65em .85em; border-radius:3px; color:#fff; font-weight:700; font-size:1rem; }
+.registration-actions { display:grid; grid-template-columns:1fr 1.85fr; gap:12px; margin-top:14px; }
+.registration-actions button { min-height:48px; border:1px solid #c6c6ad66; background:#181b1ae6; border-radius:3px; font-weight:750; }
+.registration-actions button:last-child { display:flex; justify-content:center; gap:1em; align-items:center; color:#14170c; background:var(--acid); border-color:var(--acid); }
+.registration-actions button:last-child span { font-size:1.4em; line-height:1; }
+.registration-actions button:enabled:hover { filter:brightness(1.15); }
+.registration :is(button,input,summary):focus-visible { outline:2px solid var(--acid); outline-offset:3px; }
+.registration-status { position:absolute; top:40vh; right:15%; font-size:.8rem; }
+@media(max-width:700px) {
+  main.registration { --edge:18px; padding-top:max(8px,env(safe-area-inset-top)); }
+  .registration-header { min-height:46px; gap:12px; }
+  .registration-header>span { font-size:.78rem; padding-left:.8em; }
+  .registration-header button { font-size:.78rem; }
+  .registration-set { position:absolute; height:clamp(295px,46svh,480px); }
+  .registration::before { position:absolute; background:linear-gradient(180deg,#14161799,transparent 95px,transparent calc(clamp(295px,46svh,480px) - 110px),#202222 clamp(295px,46svh,480px)); }
+  .registration-profile { width:100%; padding-top:calc(clamp(295px,46svh,480px) - 83px); }
+  .registration h1 { font-size:clamp(28px,7.4vw,43px); }
+  .registration-origin { font-size:.79rem; margin:.7rem 0; }
+  .registration-stats { padding:10px 0; }
+  .registration-stats div { padding:0 .65rem; }
+  .registration-actions { gap:8px; grid-template-columns:1fr 1.9fr; }
+  .registration-actions button { font-size:.84rem; padding:.65rem .3rem; }
+  .registration-status { top:19svh; left:0; right:0; text-align:center; }
+}

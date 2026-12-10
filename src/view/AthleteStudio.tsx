@@ -32,6 +32,7 @@ import { LocalStage } from "./LocalStage";
 import { StudioEntrance } from "./StudioEntrance";
 import { EntranceFrames } from "./EntranceFrames";
 import { mpfbPlacement } from "./mpfbPlacement";
+import { pressPerformance } from "./pressPerformance";
 import { RenderProbe,type RenderSample } from './RenderProbe';
 import { shoulderRaiseAmount, elbowFlexAmounts } from "./poseCorrection";
 import { coveredSkinIndex } from "./clothingCoverage";
@@ -228,7 +229,7 @@ function FrameClock({
   }, [active, playing, mobile, invalidate]);
   return null;
 }
-function Athlete({
+export function Athlete({
   body,
   baseline,
   selected,
@@ -244,6 +245,7 @@ function Athlete({
   presentation,
   competition = false,
   bib = "01",
+  interview,
 }: {
   body: BodyState;
   baseline?: BodyState;
@@ -260,6 +262,7 @@ function Athlete({
   presentation: string;
   competition?: boolean;
   bib?: string;
+  interview?: { microphone: Group; answeredAt: number | null };
 }) {
   const gltf = useLoader(
     GLTFLoader,
@@ -329,6 +332,13 @@ function Athlete({
     return r;
   }, [gltf,competition,bib]);
   const placeMpfb = useMemo(() => root.getObjectByName("B_Body") ? mpfbPlacement(root) : null, [root]);
+  const microphone = interview?.microphone;
+  const performanceRig = useMemo(() => microphone ? pressPerformance(root, microphone) : null, [root, microphone]);
+  useEffect(() => {
+    if (!microphone) return;
+    root.add(microphone);
+    return () => { microphone.removeFromParent(); };
+  }, [root, microphone]);
   const equipment = useMemo(
     () => [dumbbell.scene.clone(true), dumbbell.scene.clone(true)],
     [dumbbell],
@@ -555,6 +565,7 @@ function Athlete({
     invalidate();
   }, [root, onReady, invalidate]);
   useFrame((_, delta) => {
+    performanceRig?.restore();
     if (pendingReady.current) {
       pendingReady.current();
       pendingReady.current = null;
@@ -606,7 +617,12 @@ function Athlete({
     if (placeMpfb) {
       placeMpfb(seated, wear);
       root.position.z = -.48 * (presentation === "title" ? 1 : seated);
+      performanceRig?.pose(interview?.answeredAt != null ? (performance.now()-interview.answeredAt)/1000 : null,time);
       return;
+    }
+    if (performanceRig) {
+      root.position.z = -.48;
+      performanceRig.pose(interview?.answeredAt != null ? (performance.now()-interview.answeredAt)/1000 : null,time);
     }
     const shoulderMeshes: Mesh[] = [];
     root.traverse((o) => {

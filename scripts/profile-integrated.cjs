@@ -20,7 +20,7 @@ const { chromium } = require("playwright"),
       await p.waitForTimeout(1600);
       const home = await p.locator(".render-probe").innerText();
       await p.getByRole("button", { name: /新しく始める/ }).click();
-      await p.getByRole("button", { name: /日本挑戦 · 20回/ }).click();
+      await p.getByRole("button", { name: /日本制覇/ }).click();
       await p.getByRole("button", { name: "この選手と挑戦を始める" }).click();
       await p.locator(".play-avatar").waitFor();
       await p.waitForTimeout(2200);

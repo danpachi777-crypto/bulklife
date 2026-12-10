@@ -11,7 +11,7 @@ try{
 p=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});p.setDefaultTimeout(120000);
 await p.addInitScript(seed=>{const f=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=a=>a instanceof Uint32Array&&a.length===1?(a[0]=seed,a):f(a);},seed);
 await p.goto(process.env.BULK_PREVIEW||"http://127.0.0.1:4191");const btn=name=>p.getByRole("button",{name});
-await btn(/新しく始める/).click();await btn(direct?/世界挑戦 · 40回/:/日本挑戦 · 20回/).click();await btn("この選手と挑戦を始める").click();
+await btn(/新しく始める/).click();await btn(direct?/世界制覇/:/日本制覇/).click();await btn("この選手と挑戦を始める").click();
 for(let n=1;n<=40;n++){
  const cards=p.locator(".choice-card");await cards.first().waitFor();
  if(n===1&&!direct){for(const width of [360,375,390,430]){await p.setViewportSize({width,height:844});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));report.widths.push(width);}await p.setViewportSize({width:390,height:844});}

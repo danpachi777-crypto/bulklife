@@ -1,3 +1,4 @@
+import { AthleteRegistration } from "./AthleteRegistration";
 import {ClubLogo} from "./ClubLogo";
 import {Icon} from "./ClubHome";
 import {DecisionMetrics,Forecast,Rivals} from "./DecisionMetrics";
@@ -29,7 +30,7 @@ import {
   type Career,
   type Part,
 } from "../core/model";
-import { PROFILES, FOCUS_LABELS } from "../core/content";
+import { FOCUS_LABELS } from "../core/content";
 import { gameDate } from "../core/calendar";
 import {
   GOALS,
@@ -259,12 +260,22 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
   if (screen === "title" || screen === "create") {
     const d = screen === "create" ? draft : null,
       c = d?.career ?? run?.career ?? legacyBody ?? preview.career;
+    if (d) return <AthleteRegistration key={d.id} run={d} busy={busy} error={error}
+      biography={<OriginCard run={d}/>} onTitle={leaveTitle} onReroll={()=>begin(d.mode)}
+      onName={name=>setDraft({...d,career:{...d.career,athlete:{...d.career.athlete,name}}})}
+      onStart={()=>void guarded(async()=>{
+        d.initial=structuredClone(d.career);
+        await commit(d,null);
+        setDraft(null);
+        setScreen("game");
+        setTab("decision");
+      })}/>;
     return (
       <>
         {hiddenFile}
         <Opening
           c={c}
-          phase={d ? "create" : "title"}
+          phase="title"
           hasSave={!!run}
           busy={busy}
           onBegin={() => begin("japan")}
@@ -278,73 +289,7 @@ export function ChallengeApp({ Legacy }: { Legacy: ComponentType }) {
           pwa={pwa}
           error={error}
           club={settings=><ClubHome c={c} run={run} legacy={!!legacyBody} settings={settings} error={error} begin={begin} history={()=>setScreen("history")} resume={where=>{setTab(where);setScreen(run?"game":"legacy");}}/>}
-        >
-          {d && (
-            <>
-              <span className="eyebrow">
-                {d.mode === "japan"
-                  ? "20の決断。あなたの身体は、日本の頂点に届くか。"
-                  : "40の決断。その先の世界へ。"}
-              </span>
-              <OriginCard run={d} /><h3>{d.career.athlete.profileTitle}</h3>
-              <p>
-                {
-                  PROFILES.find((p) => p.id === d.career.athlete.profileId)
-                    ?.challenge
-                }
-              </p>
-              <div className="challenge-create-stats">
-                <span>{weight(d.career.athlete.body).toFixed(1)}kg</span>
-                <span>
-                  体脂肪 {fatPercent(d.career.athlete.body).toFixed(1)}%
-                </span>
-                <span>{money(d.career.athlete.life.money)}</span>
-              </div>
-              <label>
-                選手名
-                <input
-                  value={d.career.athlete.name}
-                  maxLength={24}
-                  onChange={(e) =>
-                    setDraft({
-                      ...d,
-                      career: {
-                        ...d.career,
-                        athlete: { ...d.career.athlete, name: e.target.value },
-                      },
-                    })
-                  }
-                />
-              </label>
-              <p>
-                経歴60種類、出生地47都道府県、初期タイプ6種類をそれぞれ等確率で抽選。外見で有利不利は変わりません。最初の作戦は選手を迎えた後に比較できます。
-              </p>
-              <p>
-                このモードの頂点：
-                {d.mode === "japan" ? LEAGUE.national.name : LEAGUE.world.name}
-                。大会体系はゲーム独自の架空設定です。
-              </p>
-              <div className="button-row">
-                <button onClick={() => begin(d.mode)}>もう一度抽選</button>
-                <button
-                  className="primary"
-                  disabled={busy || !d.career.athlete.name.trim()}
-                  onClick={() =>
-                    void guarded(async () => {
-                      d.initial = structuredClone(d.career);
-                      await commit(d, null);
-                      setDraft(null);
-                      setScreen("game");
-                      setTab("decision");
-                    })
-                  }
-                >
-                  この選手と挑戦を始める
-                </button>
-              </div>
-            </>
-          )}
-        </Opening>
+        />
       </>
     );
   }

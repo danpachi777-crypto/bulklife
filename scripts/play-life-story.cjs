@@ -32,7 +32,7 @@ try{
    log.widths.push({screen,width,overflow});assert.ok(overflow<=1,screen+' overflow '+width+' '+overflow);
  }await page.setViewportSize({width:390,height:844})};
  await page.goto(startUrl);
- await button(/新しく始める/).click();await button(standalone?/世界挑戦 · 40回/:/日本挑戦 · 20回/).click();
+ await button(/新しく始める/).click();await button(standalone?/世界制覇/:/日本制覇/).click();
  log.origin=await page.locator('.origin-card').innerText();await checkWidths('creation');
  await button('この選手と挑戦を始める').click();
  let domestic;const started=Date.now();

@@ -33,7 +33,7 @@ const { chromium } = require("playwright"),
     await p.reload();
     await p.locator(".club-player img").waitFor();
     await p.getByRole("button", { name: /新しく始める/ }).click();
-    await p.getByRole("button", { name: /世界挑戦 · 40回/ }).click();
+    await p.getByRole("button", { name: /世界制覇/ }).click();
     await p.getByRole("button", { name: "この選手と挑戦を始める" }).click();
     await p.locator(".choice-card").first().click();
     await p.locator(".plan-forecast dd").first().waitFor();

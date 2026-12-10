@@ -37,7 +37,7 @@ const { chromium } = require("playwright"),
       quality: 82,
     });
     await btn(/新しく始める/).click();
-    await btn(/日本挑戦 · 20回/).click();
+    await btn(/日本制覇/).click();
     await btn("この選手と挑戦を始める").click();
     await page.locator(".choice-card").nth(1).click();
     await page.locator(".plan-forecast dd").first().waitFor();
