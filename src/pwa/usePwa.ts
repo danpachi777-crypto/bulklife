@@ -48,7 +48,7 @@ export function usePwa() {
       "serviceWorker" in navigator
     ) {
       navigator.serviceWorker.addEventListener("controllerchange", controller);
-      navigator.serviceWorker.getRegistration().then(existing=>(existing || requested) ? navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}) : undefined)
+      navigator.serviceWorker.getRegistration().then(existing=>(existing || requested) ? navigator.serviceWorker.register(import.meta.env.BASE_URL+"sw.js",{updateViaCache:"none"}) : undefined)
         .then((r) => {
           if (disposed || !r) return;
           reg = r;
