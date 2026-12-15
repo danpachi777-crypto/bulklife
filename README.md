@@ -1,5 +1,7 @@
 # BULK LIFE 0.7.2
 
+[ブラウザーで BULK LIFE をプレイ](https://bulklife-game.vercel.app/)
+
 0.7.2は支給された60枚の参照画像と指示書に基づく人物改修です。骨格3種類、部位別の筋量と独立した脂肪・絞り、座位と腕上げの補正、短髪・目・眉・タンクトップを更新しています。育成計算と既存セーブを維持。[人物の変更・検証範囲](docs/qa/anatomy-v8/report.md) / [参照60方向と3D・修正前後の比較](docs/qa/anatomy-v8/index.html)。
 
 その選択が、身体になる。
